@@ -207,7 +207,7 @@ None found. The backend checks authorisation on every request (`require_member` 
 6. **The worker blocks the whole queue for the `Retry-After` time.** It sleeps `max(2 s, Retry-After)` (`app/notifications/worker.py:113`), and with a large value the rest of the claimed emails wait.
 7. **The frontend port is open on all interfaces** (`compose.yaml:74`: `"${FRONTEND_PORT:-5173}:5173"`), while `db` and `backend` are bound to `127.0.0.1`. Through the proxy, `/api` becomes reachable from the local network (a session is still required).
 8. **`.disabled` test organisations appear in the organisation filter** (`app/organisations/router.py:14-16`). Dev only.
-9. **`backend/seed/data.example.json` contains real university addresses of team members.** Not credentials, but personal data in the repository.
+9. **`../backend/seed/data.json` contains real university addresses of team members.** Not credentials, but personal data in the repository.
 10. **Violation of the "DTOs only in `schemas.py`" rule:** the pydantic model `ErrorDetail` is defined in `app/errors.py:13`.
 11. **Doc/code mismatches:**
     - `api-contracts.md` §2: "The frontend then navigates to `/api/auth/login?returnTo=…`". In fact the frontend goes to the `/login?returnTo=…` page (`src/api/http.js:25-28`).

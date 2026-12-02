@@ -124,7 +124,9 @@ def test_seed_file_rejects_invalid_data(payload: dict):
 def test_example_seed_file_is_valid():
     data = SeedFile.model_validate_json(Path("seed/data.example.json").read_text(encoding="utf-8"))
 
-    assert [len(rows) for rows in (data.organizations, data.topics, data.faculties)] == [3, 3, 3]
+    assert data.topics and data.faculties
+    # Every dev organiser account publishes for a named organisation, not a "Test organisation (…)"
+    assert all(account.organization_name and account.organization_slug for account in data.accounts)
     # One event per dev organiser account
     assert sorted(event.organization_email for event in data.events) == sorted(row.email for row in data.accounts)
 

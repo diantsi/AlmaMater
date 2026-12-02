@@ -60,10 +60,20 @@ def _university_email(value: str) -> str:
 UniversityEmail = Annotated[str, Field(max_length=300), AfterValidator(_university_email)]
 
 
-# Development-only organiser toggle (make seed / make switch-org), not part of the organisation register
+# Development-only organiser toggle (make seed / make switch-org), not part of the organisation register.
+# `organization_name` + `organization_slug` name the organisation the account publishes for; without them a
+# `Test organisation (<local part>)` is created.
 class OrganiserAccount(SeedModel):
     email: UniversityEmail
     is_org: bool
+    organization_name: Annotated[NonBlank, Field(max_length=160)] | None = None
+    organization_slug: Annotated[NonBlank, Field(max_length=100)] | None = None
+
+    @model_validator(mode="after")
+    def _name_with_slug(self) -> "OrganiserAccount":
+        if (self.organization_name is None) != (self.organization_slug is None):
+            raise ValueError("organization_name and organization_slug must be given together")
+        return self
 
 
 # database-schema.md §3.5 editable fields (api-contracts.md §5.1); content rules are checked by
@@ -112,6 +122,9 @@ class SeedFile(SeedModel):
             "topics.code": [topic.code for topic in self.topics],
             "faculties.code": [faculty.code for faculty in self.faculties],
             "accounts.email": [account.email for account in self.accounts],
+            "accounts.organization_slug": [
+                account.organization_slug for account in self.accounts if account.organization_slug is not None
+            ],
             "events.(organization_email, title)": [
                 f"{event.organization_email} / {event.title}" for event in self.events
             ],

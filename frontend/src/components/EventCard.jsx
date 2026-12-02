@@ -77,7 +77,7 @@ const ART = {
   ),
 };
 
-// Topic code keyword → sticker; the first match wins (seed codes such as `example-science`)
+// Topic code keyword → sticker; the first match wins (seed codes such as `science-tech`)
 const TOPIC_ART = [
   ['science', 'code'],
   ['tech', 'code'],

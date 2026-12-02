@@ -11,7 +11,9 @@
 Only accounts listed in the file are ever touched. A user manages an organisation iff their email equals its
 `registered_email` (C-02), so:
 - granting points an organisation at the email: an existing one disabled earlier is re-enabled,
-  otherwise a test organisation named after the email is created;
+  otherwise the account's named organisation (`organization_name` / `organization_slug`) is created, or a
+  test organisation named after the email when the account names none; an existing organisation is renamed
+  to the account's name and slug when they differ;
 - revoking renames the organisation's address to `<email>.disabled`, which no user can hold,
   so the organisation and its events are kept and a later grant restores them.
 """
@@ -19,6 +21,7 @@ Only accounts listed in the file are ever touched. A user manages an organisatio
 import argparse
 import re
 import sys
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -62,19 +65,44 @@ def _test_organization(email: str) -> Organization:
     )
 
 
-def set_organiser(session: Session, email: str, is_org: bool) -> str:
-    """Apply one toggle; the caller owns the transaction. Returns a one-line report."""
+def _check_slug_free(session: Session, email: str, slug: str, own_id: uuid.UUID | None = None) -> None:
+    holder = session.scalars(select(Organization).where(Organization.slug == slug)).first()
+    if holder is not None and holder.id != own_id:
+        raise ValueError(f"{email}: slug '{slug}' is taken by another organisation")
+
+
+def _rename(session: Session, email: str, organization: Organization, name: str | None, slug: str | None) -> str:
+    """Give an existing organisation the account's name and slug; returns a report suffix ('' when unchanged)."""
+    if name is None or slug is None or (organization.name, organization.slug) == (name, slug):
+        return ""
+    _check_slug_free(session, email, slug, organization.id)
+    old = organization.name
+    organization.name, organization.slug = name, slug
+    session.flush()
+    return f", renamed '{old}' to '{name}'"
+
+
+def set_organiser(
+    session: Session, email: str, is_org: bool, name: str | None = None, slug: str | None = None
+) -> str:
+    """Apply one toggle; the caller owns the transaction. Returns a one-line report.
+
+    `name` / `slug` (given together) are the organisation the account publishes for; granting creates it or
+    renames the account's existing organisation to it. Without them a test organisation is created.
+    """
     active, disabled = _by_email(session, email), _by_email(session, email + DISABLED_SUFFIX)
     if is_org:
         if active is not None:
-            return f"{email}: already manages '{active.name}'"
+            return f"{email}: already manages '{active.name}'" + _rename(session, email, active, name, slug)
         if disabled is not None:
             disabled.registered_email = email
             session.flush()
-            return f"{email}: re-enabled '{disabled.name}'"
-        organization = _test_organization(email)
-        if session.scalars(select(Organization).where(Organization.slug == organization.slug)).first():
-            raise ValueError(f"{email}: slug '{organization.slug}' is taken by another organisation")
+            return f"{email}: re-enabled '{disabled.name}'" + _rename(session, email, disabled, name, slug)
+        if name is not None and slug is not None:
+            organization = Organization(name=name, slug=slug, registered_email=email)
+        else:
+            organization = _test_organization(email)
+        _check_slug_free(session, email, organization.slug)
         session.add(organization)
         session.flush()
         return f"{email}: created '{organization.name}'"
@@ -88,19 +116,23 @@ def set_organiser(session: Session, email: str, is_org: bool) -> str:
     return f"{email}: disabled '{active.name}' (now a plain member)"
 
 
-def switch_organiser(session: Session, email: str) -> str:
+def _apply(session: Session, account: OrganiserAccount, is_org: bool) -> str:
+    return set_organiser(session, account.email, is_org, account.organization_name, account.organization_slug)
+
+
+def switch_organiser(session: Session, account: OrganiserAccount) -> str:
     """Flip one account: an organiser becomes a plain member, anyone else becomes an organiser."""
-    return set_organiser(session, email, _by_email(session, email) is None)
+    return _apply(session, account, _by_email(session, account.email) is None)
 
 
-def _switch_targets(accounts: list[OrganiserAccount], target: str, path: Path) -> list[str]:
-    listed = [account.email for account in accounts]
+def _switch_targets(accounts: list[OrganiserAccount], target: str, path: Path) -> list[OrganiserAccount]:
     if target == "all":
-        return listed
+        return list(accounts)
     email = TypeAdapter(UniversityEmail).validate_python(target)
-    if email not in listed:
+    matches = [account for account in accounts if account.email == email]
+    if not matches:
         raise ValueError(f"{email} is not listed in {path}; only listed test accounts can be switched")
-    return [email]
+    return matches
 
 
 def _insert_event(session: Session, row: EventSeed, now: datetime) -> str | None:
@@ -149,7 +181,7 @@ def seed(session: Session, data: SeedFile, report=print) -> dict[str, int]:
     _upsert(session, Topic, "code", [row.model_dump() for row in data.topics])
     _upsert(session, Faculty, "code", [row.model_dump() for row in data.faculties])
     for account in data.accounts:
-        report(set_organiser(session, account.email, account.is_org))
+        report(_apply(session, account, account.is_org))
 
     now, inserted = datetime.now(UTC), 0
     for row in data.events:
@@ -188,8 +220,8 @@ def main() -> int:
                 counts = seed(session, data)
                 print(f"seeded from {path}: " + ", ".join(f"{count} {name}" for name, count in counts.items()))
             else:
-                for email in _switch_targets(data.accounts, args.switch.strip().lower(), path):
-                    print(switch_organiser(session, email))
+                for account in _switch_targets(data.accounts, args.switch.strip().lower(), path):
+                    print(switch_organiser(session, account))
     except (ValueError, ValidationError) as error:
         print(f"seeding from {path} failed, nothing changed:\n{error}")
         return 1

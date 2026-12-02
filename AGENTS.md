@@ -100,7 +100,7 @@ Prerequisites: Docker with Compose v2 and GNU `make`. Full target list: `docs/co
 - `make test-all`: every automated test (backend pytest, then frontend Vitest); `make test args="-k health"` / `make frontend-test`: one side only. Strategy and results: `docs/testing-strategy.md`, `docs/testing-report.md`
 - `make migrate` / `make migration name=<slug> rev=<id>`: apply / create Alembic migrations
 - `make seed [file=<path>]`: apply one seed file (default `backend/seed/data.json`): organisations, topics, faculties, organiser `accounts`, events; `file=seed/data.example.json` loads fake dev data, including the team organiser accounts and one event per account (an event is inserted once that account has signed in; re-run `make seed` after signing in)
-- `make switch-org email=<all|email>`: dev-only switch of the team accounts listed in `accounts` of `backend/seed/data.example.json` between organiser and plain member
+- `make switch-org email=<all|email>`: dev-only switch of the team accounts listed in `accounts` of `backend/seed/data.json` between organiser and plain member
 - `make mail-login`: sign the team mailbox that sends notification emails in once, then set `MAIL_DRY_RUN=false`
 - `make logs service=<name>`, `make down`, `make help`
 

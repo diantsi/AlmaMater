@@ -78,10 +78,61 @@ def test_disabled_address_can_never_sign_in():
 
 
 def test_switch_flips_current_state(client: TestClient, db: Session):
-    assert "created" in switch_organiser(db, EMAIL)
-    assert "disabled" in switch_organiser(db, EMAIL)
+    account = OrganiserAccount(email=EMAIL, is_org=True)
+    assert "created" in switch_organiser(db, account)
+    assert "disabled" in switch_organiser(db, account)
     assert not _can_publish(client, db)
-    assert "re-enabled" in switch_organiser(db, EMAIL)
+    assert "re-enabled" in switch_organiser(db, account)
+
+
+# Test-only names; not seed data
+NAME, SLUG = "Named test org", "named-test-org"
+
+
+def test_grant_with_name_creates_named_organisation(client: TestClient, db: Session):
+    assert set_organiser(db, EMAIL, True, NAME, SLUG) == f"{EMAIL}: created '{NAME}'"
+
+    org = db.scalars(select(Organization).where(Organization.registered_email == EMAIL)).one()
+    assert (org.name, org.slug) == (NAME, SLUG)
+    assert _can_publish(client, db)
+
+
+def test_grant_with_name_renames_existing_test_organisation(db: Session):
+    set_organiser(db, EMAIL, True)
+
+    report = set_organiser(db, EMAIL, True, NAME, SLUG)
+
+    old = "Test organisation (test.organiser)"
+    assert report == f"{EMAIL}: already manages '{old}', renamed '{old}' to '{NAME}'"
+    org = db.scalars(select(Organization).where(Organization.registered_email == EMAIL)).one()
+    assert (org.name, org.slug) == (NAME, SLUG)
+    assert set_organiser(db, EMAIL, True, NAME, SLUG) == f"{EMAIL}: already manages '{NAME}'"
+
+
+def test_grant_with_name_renames_disabled_organisation(db: Session):
+    set_organiser(db, EMAIL, True)
+    set_organiser(db, EMAIL, False)
+
+    assert "re-enabled" in set_organiser(db, EMAIL, True, NAME, SLUG)
+
+    org = db.scalars(select(Organization).where(Organization.registered_email == EMAIL)).one()
+    assert (org.name, org.slug) == (NAME, SLUG)
+
+
+def test_grant_with_taken_slug_fails(db: Session):
+    other = make_organization(db)
+    with pytest.raises(ValueError, match="is taken"):
+        set_organiser(db, EMAIL, True, NAME, other.slug)
+
+    set_organiser(db, EMAIL, True)
+    with pytest.raises(ValueError, match="is taken"):
+        set_organiser(db, EMAIL, True, NAME, other.slug)
+
+
+def test_switch_creates_named_organisation(db: Session):
+    account = OrganiserAccount(email=EMAIL, is_org=True, organization_name=NAME, organization_slug=SLUG)
+
+    assert switch_organiser(db, account) == f"{EMAIL}: created '{NAME}'"
 
 
 OTHER = "other.organiser@ukma.edu.ua"
@@ -89,8 +140,8 @@ LISTED = [OrganiserAccount(email=EMAIL, is_org=True), OrganiserAccount(email=OTH
 
 
 def test_switch_targets_only_listed_accounts():
-    assert _switch_targets(LISTED, "all", Path("f.json")) == [EMAIL, OTHER]
-    assert _switch_targets(LISTED, "test.organiser", Path("f.json")) == [EMAIL]
+    assert _switch_targets(LISTED, "all", Path("f.json")) == LISTED
+    assert _switch_targets(LISTED, "test.organiser", Path("f.json")) == [LISTED[0]]
     with pytest.raises(ValueError, match="not listed"):
         _switch_targets(LISTED, "stranger@ukma.edu.ua", Path("f.json"))
 
@@ -105,6 +156,13 @@ def test_revoke_plain_member_is_noop(db: Session):
         {"accounts": [{"email": "someone@example.test", "is_org": True}]},
         {"accounts": [{"email": EMAIL, "is_org": True}, {"email": EMAIL.upper(), "is_org": False}]},
         {"accounts": [{"email": EMAIL}]},
+        {"accounts": [{"email": EMAIL, "is_org": True, "organization_name": "Only a name"}]},
+        {
+            "accounts": [
+                {"email": EMAIL, "is_org": True, "organization_name": "A", "organization_slug": "same"},
+                {"email": OTHER, "is_org": True, "organization_name": "B", "organization_slug": "same"},
+            ]
+        },
     ],
 )
 def test_organiser_file_rejects_invalid_data(payload: dict):

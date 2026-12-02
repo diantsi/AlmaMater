@@ -43,7 +43,7 @@ When a subscribed event's date, time, format, venue, link or participation metho
 Scenario: an organisation publishes an event and it appears in the catalog.
 
 1. Start the stack and load example data: `make up`, then `make seed file=seed/data.example.json`.
-2. Open http://localhost:5173 and sign in with an organiser account from `accounts` in `backend/seed/data.example.json`. You land on the organisation dashboard (`/organisation`).
+2. Open http://localhost:5173 and sign in with an organiser account from `accounts` in `backend/seed/data.json`. You land on the organisation dashboard (`/organisation`).
 3. Click **Створити подію** (Create event), fill in the required fields with a future start time, choose a format and participation method, then click **Опублікувати** (Publish).
 4. Check the confirmation and copy the share link, then open the catalog (`/events`): the new event card shows its title, start time, organisation and format.
 5. Open the event to edit or cancel it. Signed in as a plain member (`make switch-org email=<email>`), subscribe to its updates and watch the email in `make logs service=worker` after the organiser changes the venue.
