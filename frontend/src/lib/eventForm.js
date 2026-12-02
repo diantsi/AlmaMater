@@ -43,6 +43,8 @@ export const OPTIONAL_FIELDS = new Set([
 ]);
 
 const HTTPS_FIELDS = new Set(['meetingUrl', 'googleFormUrl']);
+// Largest supported duration in minutes, the server's INTEGER limit (api-contracts.md §5.1)
+export const MAX_DURATION_MINUTES = 2_147_483_647;
 const DATE_TIME_FIELDS = new Set(['startsAt', 'registrationDeadline']);
 
 export const EMPTY_VALUES = Object.fromEntries(Object.keys(FIELD_LABELS).map((field) => [field, '']));
@@ -95,8 +97,14 @@ function isHttpsUrl(value) {
 function formatError(field, value) {
   if (HTTPS_FIELDS.has(field) && !isHttpsUrl(value)) return 'Введіть повне посилання, що починається з https://.';
   if (DATE_TIME_FIELDS.has(field) && !kyivLocalToIso(value)) return 'Введіть коректні дату та час.';
-  if (field === 'durationMinutes' && !(/^\d+$/.test(value) && Number(value) > 0)) {
-    return 'Введіть ціле додатне число.';
+  if (field === 'durationMinutes') {
+    // Each message names the actual problem: not a number, a fraction, a sign, zero, or too large
+    if (!/^[+-]?\d+([.,]\d+)?$/.test(value)) return 'Введіть тривалість цифрами, наприклад 90.';
+    if (/[.,]/.test(value)) return 'Тривалість має бути цілим числом хвилин, без дробової частини.';
+    if (value.startsWith('-')) return 'Тривалість не може бути від’ємною.';
+    if (value.startsWith('+')) return 'Введіть число без знака «+».';
+    if (Number(value) === 0) return 'Тривалість має бути більшою за 0 хв.';
+    if (Number(value) > MAX_DURATION_MINUTES) return `Тривалість не може перевищувати ${MAX_DURATION_MINUTES} хв.`;
   }
   return null;
 }

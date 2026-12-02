@@ -13,7 +13,9 @@ from app.config import settings
 from app.organisations.models import Organization
 
 UNIVERSITY_DOMAIN = "ukma.edu.ua"
-DEFAULT_RETURN_TO = "/events"
+# Landing pages when sign-in has no (safe) returnTo: organisers open their dashboard (US-02), members the catalog
+MEMBER_LANDING = "/events"
+ORGANISER_LANDING = "/organisation"
 # Bounds the writes caused by sliding the inactivity window on every request
 LAST_SEEN_RESOLUTION = timedelta(minutes=5)
 
@@ -33,13 +35,18 @@ class Identity:
     email: str
 
 
-def safe_return_to(value: str | None) -> str:
-    """Accept only a same-origin relative path (api-contracts.md §4); anything else gets the default page."""
+def safe_return_to(value: str | None) -> str | None:
+    """Accept only a same-origin relative path (api-contracts.md §4); anything else is None (default landing)."""
     if not value or not value.startswith("/") or value.startswith(("//", "/\\")):
-        return DEFAULT_RETURN_TO
+        return None
     if any(ord(char) < 0x20 or char == "\\" for char in value):
-        return DEFAULT_RETURN_TO
+        return None
     return value
+
+
+def default_landing(db: DbSession, user: User) -> str:
+    """Where a sign-in without returnTo lands: an organisation's registered address gets its dashboard (US-02)."""
+    return ORGANISER_LANDING if managed_organization(db, user) is not None else MEMBER_LANDING
 
 
 def eligible_identity(claims: dict[str, Any]) -> Identity:

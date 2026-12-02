@@ -211,6 +211,31 @@ def test_unsubscribed_member_gets_no_cancellation_email(manager_client, db, refs
     assert [d.user_id for d in _deliveries(db, event)] == [stays.id]
 
 
+def test_unsubscribe_drops_queued_change_emails(manager_client, db, refs):
+    # US-45a AC2: a change email queued before the unsubscribe and not sent yet never reaches the member
+    event = make_event(db, *refs)
+    stays = _subscriber(db, event)
+    leaves_user = make_user(db)
+    leaves = new_client()
+    sign_in(leaves, db, leaves_user)
+    leaves.put(f"/api/events/{event.id}/subscription")
+    manager_client.patch(f"/api/events/{event.id}", json={"revision": 1, "venue": "Room 2"})
+    sent = next(d for d in _deliveries(db, event) if d.user_id == leaves_user.id)
+    sent.status = "SENT"
+    db.flush()
+    manager_client.patch(f"/api/events/{event.id}", json={"revision": 2, "venue": "Room 3"})
+
+    assert leaves.delete(f"/api/events/{event.id}/subscription").status_code == 204
+
+    remaining = [(d.user_id, d.event_revision, d.status) for d in _deliveries(db, event)]
+    # The email already sent stays on record; the queued one is gone; other subscribers keep theirs
+    assert sorted((u == stays.id, r, s) for u, r, s in remaining) == [
+        (False, 2, "SENT"),
+        (True, 2, "PENDING"),
+        (True, 3, "PENDING"),
+    ]
+
+
 # --- US-45c AC2: repeated or unauthorised cancellation emails nobody --------
 
 

@@ -1,7 +1,7 @@
 # AlmaMater — MVP HTTP API Contract
 
 **Practice:** 4.3 — Technical contracts  
-**Status:** MVP contract aligned with the requirements digest (D-01…D-10, A-01…A-18); implemented so far: `GET /api/health`, the `auth/*` routes (Office 365 sign-in, sessions, CSRF), the members-only catalog reads, `POST /api/events`, `PATCH /api/events/{eventId}` and `POST /api/events/{eventId}/cancel` with organisation checks, the subscription routes and the notification worker (§6.8)  
+**Status:** MVP contract aligned with the requirements digest (D-01…D-14, A-01…A-18); implemented so far: `GET /api/health`, the `auth/*` routes (Office 365 sign-in, sessions, CSRF), the members-only catalog reads, `POST /api/events`, `PATCH /api/events/{eventId}` and `POST /api/events/{eventId}/cancel` with organisation checks, the subscription routes and the notification worker (§6.8)  
 **Date:** 2026-10-28  
 **Related:** [`database-schema.md`](database-schema.md), [`requirements.md`](requirements.md), [`analysis/requirements-digest.md`](analysis/requirements-digest.md), [`user-stories/`](user-stories/), ADRs in [`../raw_research_output/adr/`](../raw_research_output/adr/)
 
@@ -48,7 +48,7 @@ Both documents change together.
 - Session cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` on HTTPS.
 - The server checks the session on **every** `/api` request except `auth/login`, `auth/callback` and `health`. It checks organisation management on every mutation, including direct API calls (NFR-02).
 - State-changing requests require the `X-CSRF-Token` header with the value from `GET /api/auth/me`.
-- An unauthenticated call to a protected route returns `401 NOT_AUTHENTICATED` without revealing whether the resource exists. The frontend then navigates to `/api/auth/login?returnTo=<current path>`.
+- An unauthenticated call to a protected route returns `401 NOT_AUTHENTICATED` without revealing whether the resource exists. The frontend then navigates to its sign-in page `/login?returnTo=<current path>`, whose sign-in action calls `/api/auth/login?returnTo=<current path>`.
 
 ## 3. Endpoint overview
 
@@ -70,7 +70,7 @@ Both documents change together.
 | `DELETE` | `/api/events/{eventId}/subscription` | Member + CSRF | `204` | US-45a |
 | `GET` | `/api/health` | Anonymous | `200` | Walking-skeleton check (not a user feature) |
 
-The organisation dashboard (US-02) is rendered from `GET /api/auth/me` plus a link to event creation. Edit and cancel actions appear on the details page when `canManage` is `true` (D-02); there is no list of the organisation's events. Participation actions (US-52a–c) use details fields and lead to external destinations.
+The organisation dashboard (US-02, D-11) is rendered from `GET /api/auth/me`, a link to event creation and the organisation's own upcoming events from the catalog query `GET /api/events?organizationId=<own id>`; there is no separate endpoint and no list of the organisation's cancelled or past events. Edit and cancel actions appear on the details page and on the dashboard when `canManage` is `true` (D-02). Participation actions (US-52a–c) use details fields and lead to external destinations.
 
 ## 4. Authentication and reference data
 
@@ -83,7 +83,7 @@ The organisation dashboard (US-02) is rendered from `GET /api/auth/me` plus a li
 ### `GET /api/auth/callback`
 
 - Validates the provider response: issuer, signature, audience, expiry, `state` and `nonce`. It also checks for a verified email in the `ukma.edu.ua` domain.
-- On success: creates or updates the `users` row (first sign-in creates the member record, A-16), creates a `sessions` row, sets the session cookie, and redirects `302` to the stored `returnTo` or the default page.
+- On success: creates or updates the `users` row (first sign-in creates the member record, A-16), creates a `sessions` row, sets the session cookie, and redirects `302` to the stored `returnTo`. Without a (safe) `returnTo` the default page is the organisation dashboard `/organisation` for an organisation's registered address (US-02 AC1, D-11) and the catalog `/events` for every other member.
 - On failure or an ineligible account: creates no session and redirects `302` to a safe local sign-in page with an error code (`AUTHENTICATION_FAILED` or `UNIVERSITY_ACCOUNT_REQUIRED`) (US-01 AC2, US-55a AC2). Provider tokens never reach the browser.
 
 ### `GET /api/auth/me`
@@ -139,7 +139,7 @@ Errors: `401 NOT_AUTHENTICATED`, `500 INTERNAL_ERROR`.
 | `format` | enum | Yes | `ONLINE` or `IN_PERSON`. |
 | `venue` | string / null | Conditional | Required for `IN_PERSON`; max 500 characters; must be null for `ONLINE`. |
 | `meetingUrl` | string / null | Conditional | Required for `ONLINE`; well-formed `https://` URL; must be null for `IN_PERSON`. |
-| `durationMinutes` | integer / null | No | If supplied, greater than zero. |
+| `durationMinutes` | integer / null | No | If supplied, greater than zero and at most 2147483647, the largest supported value (D-12). |
 | `registrationDeadline` | RFC 3339 string / null | No | If supplied, not after `startsAt`. |
 | `participationMethod` | enum | Yes | `GOOGLE_FORM`, `DIRECT_CONTACT` or `OPEN_ATTENDANCE`. |
 | `googleFormUrl` | string / null | Conditional | Required only for `GOOGLE_FORM`; well-formed `https://` URL (no domain check, A-09). |
@@ -190,6 +190,7 @@ Errors: `401 NOT_AUTHENTICATED`, `500 INTERNAL_ERROR`.
 - `canManage`: the caller is signed in with the owning organisation's registered address (drives the edit and cancel actions, D-02).
 - `subscribed`: the caller has a subscription to this event (US-45a).
 - The client derives "past" from `startsAt`. It offers no subscription, edit or cancel action for cancelled or past events (US-45a AC3, A-13, A-14).
+- The client derives "registration closed" from `registrationDeadline <= now` (D-13). The event stays in the catalog and keeps its subscription, edit and cancel actions; the details page marks registration as closed and hides the Google Form action (US-21).
 - Optional properties are `null` when not supplied, and the UI hides them instead of inventing values (BR-43). For a cancelled event, `status` is `CANCELLED` and `cancelledAt` is set. `eventUrl` never changes.
 
 ### 5.3 External participation presentation
@@ -364,7 +365,7 @@ Errors:
 
 ### 6.7 `DELETE /api/events/{eventId}/subscription` — unsubscribe
 
-- Member + `X-CSRF-Token`. Idempotent: `204 No Content` also when no subscription exists. No further emails about the event reach this member (US-45a AC2).
+- Member + `X-CSRF-Token`. Idempotent: `204 No Content` also when no subscription exists. No further emails about the event reach this member (US-45a AC2, D-14): the member's change deliveries still `PENDING` are deleted in the same transaction. A delivery the worker has already claimed (`SENDING`) is not recalled.
 - Errors:
   - `400 MALFORMED_REQUEST`
   - `401 NOT_AUTHENTICATED`
@@ -457,4 +458,4 @@ The route is anonymous and proves the UI–API connection. Database connectivity
 1. ~~Office 365 app registration and redirect URL for the NaUKMA tenant (ADR-005).~~ Settled: single-tenant app registration in the NaUKMA Entra tenant ("My organization only"); local redirect URL `http://localhost:5173/api/auth/callback` (through the frontend proxy); values in `OIDC_*` keys of `.env` (secret only there).
 2. The organisation register with registered addresses, plus the topic and faculty lists (D-07, A-07). Do not invent them.
 3. ~~An authorised mail transport and sender address for the worker (ADR-007, A-18).~~ Settled: Microsoft Graph `sendMail` with delegated `Mail.Send` from one team Office 365 mailbox, through the §10.1 app registration (signed in once with `make mail-login`). The project is a course project, not a public launch, so a team mailbox is the sender.
-4. Session lifetime: settled at 30 days absolute and 7 days inactivity timeout (configurable via `SESSION_MAX_AGE_DAYS` / `SESSION_IDLE_DAYS`). Email delivery: settled at 5 attempts, waiting 1, 5, 15 and 60 minutes between them, then `FAILED`; delivery rows are kept.
+4. Session lifetime: settled at 30 days absolute and 7 days inactivity timeout (configurable via `SESSION_MAX_AGE_DAYS` / `SESSION_IDLE_DAYS`). Email delivery: settled at 5 attempts, waiting 1, 5, 15 and 60 minutes between them, then `FAILED`; delivery rows are kept, except unsent change deliveries removed when their member unsubscribes (§6.7).

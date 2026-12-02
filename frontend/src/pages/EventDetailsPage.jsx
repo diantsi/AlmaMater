@@ -11,6 +11,7 @@ import PageNotice from '../components/PageNotice.jsx';
 import ParticipationSection from '../components/ParticipationSection.jsx';
 import SubscriptionSection from '../components/SubscriptionSection.jsx';
 import { participationMethodLabel } from '../lib/eventOptions.js';
+import { isRegistrationClosed } from '../lib/eventStatus.js';
 import { MONTHS_SHORT, formatKyivDateTime, kyivDateParts } from '../lib/kyivTime.js';
 
 /**
@@ -177,6 +178,8 @@ export default function EventDetailsPage() {
   const cancelled = event.status === 'CANCELLED';
   const past = new Date(event.startsAt).getTime() <= Date.now();
   const attendable = !cancelled && !past;
+  // US-21: after the deadline the event stays upcoming (catalog, subscription, edit) but registration is closed
+  const registrationClosed = attendable && isRegistrationClosed(event);
   // api-contracts.md §5.2: edit and cancel only for the owning organisation and only while the event is upcoming
   const manageable = event.canManage && attendable;
   const shareUrl = new URL(event.eventUrl, window.location.origin).href;
@@ -205,6 +208,11 @@ export default function EventDetailsPage() {
       {!cancelled && past && (
         <p className="status detail-notice" role="status">
           <strong>Подія вже почалася або відбулася.</strong>
+        </p>
+      )}
+      {registrationClosed && event.registrationDeadline && (
+        <p className="status detail-notice" role="status">
+          <strong>Реєстрацію закрито.</strong> Дедлайн минув {formatKyivDateTime(event.registrationDeadline)}.
         </p>
       )}
 
@@ -323,6 +331,7 @@ export default function EventDetailsPage() {
                 ? null
                 : `Участь закрита, бо подію ${cancelled ? 'скасовано' : 'вже розпочато'}.`
             }
+            registrationClosed={registrationClosed}
           />
           {/* api-contracts.md §5.2: no subscription action for cancelled or past events (US-45a AC3) */}
           {attendable && (

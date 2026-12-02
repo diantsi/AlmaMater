@@ -1,7 +1,7 @@
 # AlmaMater — MVP Data Model and Persistence Contract
 
 **Practice:** 4.3 — Technical contracts  
-**Status:** MVP contract aligned with the requirements digest (D-01…D-10, A-01…A-18); partially implemented: migrations `0002`–`0004` create `organizations`, `topics`, `faculties`, `events` (with `created_by_user_id` / `cancelled_by_user_id`), `users`, `sessions`, `event_subscriptions` and `notification_deliveries`; events are created, edited and cancelled through the API (seed data never contains events, since each needs its creator)  
+**Status:** MVP contract aligned with the requirements digest (D-01…D-14, A-01…A-18); partially implemented: migrations `0002`–`0004` create `organizations`, `topics`, `faculties`, `events` (with `created_by_user_id` / `cancelled_by_user_id`), `users`, `sessions`, `event_subscriptions` and `notification_deliveries`; events are created, edited and cancelled through the API; the development seed inserts events only for organisation addresses that have already signed in (each event needs its creator)  
 **Date:** 2026-10-28  
 **Related:** [`api-contracts.md`](api-contracts.md), [`requirements.md`](requirements.md), [`analysis/requirements-digest.md`](analysis/requirements-digest.md), [`user-stories/`](user-stories/), ADRs in [`../raw_research_output/adr/`](../raw_research_output/adr/)
 
@@ -128,7 +128,7 @@ Fixed, seeded lists (A-07; the faculty list = NaUKMA faculties). The team must p
 | `format` | VARCHAR(16) | NN, `CHECK IN ('ONLINE','IN_PERSON')` | Event format (US-17a). |
 | `venue` | VARCHAR(500) | NULL | Physical venue when `IN_PERSON` (US-17b). |
 | `meeting_url` | TEXT | NULL | HTTPS link when `ONLINE` (US-17b). |
-| `duration_minutes` | INTEGER | NULL, `CHECK > 0` | Expected duration in minutes, if provided (US-17c, A-06). |
+| `duration_minutes` | INTEGER | NULL, `CHECK > 0` | Expected duration in minutes, if provided (US-17c, A-06); values above the INTEGER maximum 2147483647 are rejected by validation (D-12). |
 | `registration_deadline` | TIMESTAMPTZ | NULL | Registration/application deadline, if provided (US-21). |
 | `participation_method` | VARCHAR(24) | NN, allowed values below | One method (US-25). |
 | `google_form_url` | TEXT | NULL | External Google Form link (US-26, US-52a). |
@@ -171,7 +171,7 @@ Enforced by server validation and, where expressible, by DB `CHECK` constraints:
 
 - `PRIMARY KEY(user_id, event_id)`: one subscription per member and event (US-45a).
 - Rows are created only for `PUBLISHED` events whose `starts_at` is in the future (US-45a AC3).
-- A subscription ends when the member unsubscribes (row deleted, US-45a AC2) or when the event is cancelled (rows deleted in the cancellation transaction after the cancellation deliveries are written, A-17). Rows of past events are inert: past events cannot be edited or cancelled, so they never trigger anything, and no scheduler is needed.
+- A subscription ends when the member unsubscribes (row deleted together with the member's `PENDING` `CHANGED` deliveries for the event, US-45a AC2, D-14) or when the event is cancelled (rows deleted in the cancellation transaction after the cancellation deliveries are written, A-17). Rows of past events are inert: past events cannot be edited or cancelled, so they never trigger anything, and no scheduler is needed.
 - Subscriptions are visible only to the member and the platform; no API exposes them to organisers (NFR-19).
 - Index `event_subscriptions(event_id)` for recipient snapshots.
 
@@ -249,7 +249,7 @@ Fixed by the product owner (D-01, D-05, A-06):
 | `meetingUrl` | Required iff `format = ONLINE`; otherwise null |
 | `participationMethod` | Required |
 | `googleFormUrl` / `contactDetails` / `attendanceInstructions` | Required for the chosen method only; the other two null |
-| `speakerName`, `intendedAudience`, `newcomersWelcome`, `durationMinutes`, `registrationDeadline` | Optional |
+| `speakerName`, `intendedAudience`, `newcomersWelcome`, `durationMinutes`, `registrationDeadline` | Optional (`durationMinutes` 1…2147483647, D-12) |
 | Organisation, creator | Assigned by the server, never supplied by the client |
 
 Changing requiredness changes DB nullability and API validation together.
@@ -279,4 +279,4 @@ Changing requiredness changes DB nullability and API validation together.
 ## 8. Open inputs before implementation
 
 - Real seed data: the organisation register with registered addresses, the topic list, the faculty list (D-07, A-07). Do not invent values.
-- Settled: the Office 365 app registration (`api-contracts.md` §10.1); the mail transport, Microsoft Graph from one team mailbox (§10.3); session lifetime, 30 days absolute and 7 days inactivity; delivery retries, 5 attempts with waits of 1, 5, 15 and 60 minutes, rows kept (§10.4).
+- Settled: the Office 365 app registration (`api-contracts.md` §10.1); the mail transport, Microsoft Graph from one team mailbox (§10.3); session lifetime, 30 days absolute and 7 days inactivity; delivery retries, 5 attempts with waits of 1, 5, 15 and 60 minutes, rows kept except unsent change deliveries of a member who unsubscribes (§10.4, D-14).

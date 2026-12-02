@@ -137,6 +137,27 @@ def test_callback_lands_only_on_local_return_to(client, db, provider, return_to,
     assert response.headers["location"] == landing
 
 
+@pytest.mark.parametrize(
+    ("return_to", "landing"),
+    [
+        (None, "/organisation"),
+        ("https://evil.example/", "/organisation"),
+        ("/events/123", "/events/123"),
+    ],
+)
+def test_organiser_without_return_to_lands_on_dashboard(client, db, provider, return_to, landing):
+    # US-02 AC1: an organisation's registered address opens its dashboard unless a page was requested
+    org = make_organization(db)
+    org.registered_email = f"org-{uuid.uuid4().hex[:8]}@ukma.edu.ua"
+    db.flush()
+    params = _start(client, return_to)
+
+    response = _finish(client, provider, params, email=org.registered_email)
+
+    assert response.status_code == 302
+    assert response.headers["location"] == landing
+
+
 # --- GET /api/auth/callback --------------------------------------------------
 
 

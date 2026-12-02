@@ -61,4 +61,5 @@ No child AGENTS.md. Direct contents owned by this file:
 - `testing-strategy.md` — testing scope, levels and tools, test organisation, test data management, execution; marks existing [E] vs proposed [P]; update it when tests, fixtures or test targets change
 - `testing-report.md` — automated tests implemented per user story, acceptance criteria → test cases, mutation checks with actual results, final run, remaining gaps
 - `test-generation-prompt.md` — the prompt that produced the tests in `testing-report.md` (historical input; do not edit)
+- `user-story-audit.md` — user story compliance audit (2026-12-02, from `prompts/7.1_user_story_audit.md`): per-criterion status table, deviations, story gaps, project issues by severity, product-owner questions, their answers and the resulting fixes (§7); a dated snapshot, re-run the prompt for a new audit instead of rewriting it
 - `commands.md` — `make`/`Makefile` convention for executive commands and the target list

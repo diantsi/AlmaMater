@@ -93,4 +93,14 @@ def unsubscribe(db: Session, event_id: uuid.UUID, user: User) -> None:
     db.execute(
         delete(EventSubscription).where(EventSubscription.event_id == event_id, EventSubscription.user_id == user.id)
     )
+    # US-45a AC2: change emails queued before the unsubscribe and not yet claimed are dropped. A row the worker
+    # has already claimed (SENDING) is left alone: once the claim commits it no longer matches PENDING here
+    db.execute(
+        delete(NotificationDelivery).where(
+            NotificationDelivery.event_id == event_id,
+            NotificationDelivery.user_id == user.id,
+            NotificationDelivery.kind == DeliveryKind.CHANGED,
+            NotificationDelivery.status == DeliveryStatus.PENDING,
+        )
+    )
     db.commit()

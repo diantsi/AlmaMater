@@ -2973,6 +2973,11 @@ h1 {
   font-size: 15px;
 }
 
+.deadline--closed span {
+  color: var(--ink);
+  text-transform: uppercase;
+}
+
 .join-button {
   justify-content: space-between;
   gap: 10px;

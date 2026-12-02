@@ -29,6 +29,7 @@
 | `test_notifications_outbox.py` (US-45b/c) | D-10 trigger fields → one `CHANGED` row per subscriber; other fields, no-op and rejected edits → none; cancel → `CANCELLED` rows, subscriptions ended; repeated / unauthorised cancel → none |
 | `test_notifications_worker.py` (US-45b/c) | Real `claim` + `deliver` + templates: email text, Kyiv time, link, one recipient per Graph message, retry after 1 min, `FAILED` on the 5th failure |
 | `frontend/src/lib/eventForm.test.js` (US-44a) | `valuesFromEvent`, `buildPatch`, `validate`, `submissionErrors` for the edit form |
+| `frontend/src/lib/eventStatus.test.js` (US-21) | `isRegistrationClosed`: no deadline, before, at and after it |
 
 ### 1.3 Coverage gaps
 

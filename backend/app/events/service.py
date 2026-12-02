@@ -45,6 +45,8 @@ OPTIONAL_TEXT = {
     "attendance_instructions": None,
 }
 HTTPS_FIELDS = {"meeting_url", "google_form_url"}
+# Largest duration the PostgreSQL INTEGER column holds (database-schema.md §3.5, product-owner decision 2026-12-02)
+MAX_DURATION_MINUTES = 2_147_483_647
 LOCATION_FIELDS = {EventFormat.ONLINE: "meeting_url", EventFormat.IN_PERSON: "venue"}
 METHOD_FIELDS = {
     ParticipationMethod.GOOGLE_FORM: "google_form_url",
@@ -127,6 +129,8 @@ def validate_event(db: Session, state: dict[str, Any], now: datetime) -> list[Er
     duration = state.get("duration_minutes")
     if duration is not None and duration <= 0:
         add("duration_minutes", "Must be greater than zero.")
+    elif duration is not None and duration > MAX_DURATION_MINUTES:
+        add("duration_minutes", f"Must be at most {MAX_DURATION_MINUTES}.")
 
     for field, model in (("topic_id", Topic), ("faculty_id", Faculty)):
         ref = state.get(field)

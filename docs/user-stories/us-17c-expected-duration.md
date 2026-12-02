@@ -11,9 +11,9 @@
 
 ## Description
 
-Specify the expected duration.
+Specify the expected duration in whole minutes, from 1 up to the largest supported value, 2147483647 (D-12).
 
 ## Acceptance criteria
 
 - **Given** an organiser supplies a valid positive duration, **when** the event is published, **then** the duration appears accurately in the details.
-- **Given** a supplied duration is zero, negative, or unsupported, **when** publication is attempted, **then** the value is rejected.
+- **Given** a supplied duration is zero, negative, not a whole number, or above the largest supported value, **when** publication is attempted, **then** the value is rejected.

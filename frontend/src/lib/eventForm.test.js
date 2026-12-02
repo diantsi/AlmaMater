@@ -2,7 +2,14 @@
 // (api-contracts.md §5.2, §6.4, §7; used by pages/EditEventPage.jsx)
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api/http.js';
-import { buildPatch, submissionErrors, validate, valuesFromEvent, withField } from './eventForm.js';
+import {
+  MAX_DURATION_MINUTES,
+  buildPatch,
+  submissionErrors,
+  validate,
+  valuesFromEvent,
+  withField,
+} from './eventForm.js';
 
 /** A loaded event shaped like api-contracts.md §5.2 */
 function loadedEvent(overrides = {}) {
@@ -172,11 +179,29 @@ describe('US-44a validate: invalid changes are stopped before saving (AC2)', () 
     });
   });
 
-  it.each(['0', '-5', '1.5', 'abc'])('rejects duration %s', (duration) => {
+  // US-17c AC2: the message names the actual problem with the duration
+  it.each([
+    ['abc', 'Введіть тривалість цифрами, наприклад 90.'],
+    ['1 год', 'Введіть тривалість цифрами, наприклад 90.'],
+    ['1.5', 'Тривалість має бути цілим числом хвилин, без дробової частини.'],
+    ['1,5', 'Тривалість має бути цілим числом хвилин, без дробової частини.'],
+    ['-5', 'Тривалість не може бути від’ємною.'],
+    ['+5', 'Введіть число без знака «+».'],
+    ['0', 'Тривалість має бути більшою за 0 хв.'],
+    ['000', 'Тривалість має бути більшою за 0 хв.'],
+  ])('rejects duration %j with a specific message', (duration, message) => {
     const { values } = editForm();
 
-    expect(validate({ ...values, durationMinutes: duration })).toEqual({
-      durationMinutes: ['Введіть ціле додатне число.'],
+    expect(validate({ ...values, durationMinutes: duration })).toEqual({ durationMinutes: [message] });
+  });
+
+  // US-17c AC2: the largest supported duration is the server's INTEGER limit
+  it('accepts the largest supported duration and rejects anything above it', () => {
+    const { values } = editForm();
+
+    expect(validate({ ...values, durationMinutes: String(MAX_DURATION_MINUTES) })).toEqual({});
+    expect(validate({ ...values, durationMinutes: '2147483648' })).toEqual({
+      durationMinutes: [`Тривалість не може перевищувати ${MAX_DURATION_MINUTES} хв.`],
     });
   });
 });

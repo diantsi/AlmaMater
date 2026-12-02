@@ -114,6 +114,9 @@ def test_create_reports_all_errors_at_once(manager_client, db, refs):
         ({"startsAt": (datetime.now(UTC) - timedelta(hours=1)).isoformat()}, {"startsAt"}),
         ({"topicId": str(uuid.uuid4()), "facultyId": str(uuid.uuid4())}, {"topicId", "facultyId"}),
         ({"speakerName": "x" * 161}, {"speakerName"}),
+        # US-17c AC2: above the largest supported duration (INTEGER) is a 422, never a 500
+        ({"durationMinutes": 2_147_483_648}, {"durationMinutes"}),
+        ({"durationMinutes": 10**30}, {"durationMinutes"}),
     ],
 )
 def test_create_validation_errors(manager_client, db, refs, overrides, fields):
@@ -124,6 +127,13 @@ def test_create_validation_errors(manager_client, db, refs, overrides, fields):
     assert response.status_code == 422
     assert _fields(response) == fields
     assert _count(db, org) == 0
+
+
+def test_create_accepts_largest_supported_duration(manager_client, refs):
+    response = manager_client.post("/api/events", json=_payload(refs, durationMinutes=2_147_483_647))
+
+    assert response.status_code == 201
+    assert response.json()["durationMinutes"] == 2_147_483_647
 
 
 @pytest.mark.parametrize(

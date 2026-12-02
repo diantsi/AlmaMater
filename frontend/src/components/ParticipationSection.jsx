@@ -2,7 +2,8 @@ import { formatKyivDateTime } from '../lib/kyivTime.js';
 
 /**
  * "Як долучитися" panel: the external participation route by method (api-contracts.md §5.3), never implying in-app
- * registration; when participation is closed (cancelled or started event) only the reason is shown
+ * registration; when participation is closed (cancelled or started event) only the reason is shown. After the
+ * registration deadline (`registrationClosed`) the deadline is marked as passed and the Google Form action is hidden
  *
  * @param {{
  *   event: {
@@ -12,10 +13,11 @@ import { formatKyivDateTime } from '../lib/kyivTime.js';
  *     attendanceInstructions: string | null,
  *     registrationDeadline: string | null
  *   },
- *   closedReason: string | null
+ *   closedReason: string | null,
+ *   registrationClosed: boolean
  * }} props
  */
-export default function ParticipationSection({ event, closedReason }) {
+export default function ParticipationSection({ event, closedReason, registrationClosed }) {
   return (
     <section className="paper-panel participation" aria-labelledby="participation-heading">
       <svg className="part-star" viewBox="0 0 64 64" aria-hidden="true">
@@ -48,15 +50,16 @@ export default function ParticipationSection({ event, closedReason }) {
           )}
 
           {event.registrationDeadline && (
-            <div className="deadline">
-              <span>Реєстрація до (за Києвом)</span>
+            <div className={registrationClosed ? 'deadline deadline--closed' : 'deadline'}>
+              <span>{registrationClosed ? 'Реєстрацію закрито' : 'Реєстрація до (за Києвом)'}</span>
               <strong>
+                {registrationClosed && 'Дедлайн минув '}
                 <time dateTime={event.registrationDeadline}>{formatKyivDateTime(event.registrationDeadline)}</time>
               </strong>
             </div>
           )}
 
-          {event.participationMethod === 'GOOGLE_FORM' && event.googleFormUrl && (
+          {event.participationMethod === 'GOOGLE_FORM' && event.googleFormUrl && !registrationClosed && (
             <a className="button join-button" href={event.googleFormUrl} target="_blank" rel="noopener noreferrer">
               Відкрити Google Form
               <svg

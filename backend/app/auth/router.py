@@ -20,6 +20,7 @@ from app.auth.service import (
     SignInRejected,
     create_session,
     csrf_token,
+    default_landing,
     eligible_identity,
     managed_organization,
     revoke_session,
@@ -119,6 +120,7 @@ def callback(
         # Session rotation: a session this browser already held never survives a new sign-in
         revoke_token(db, request.cookies.get(SESSION_COOKIE), now)
         token = create_session(db, user, now)
+        landing = transaction["returnTo"] or default_landing(db, user)
         db.commit()
     except (SignInRejected, OidcError) as rejection:
         db.rollback()
@@ -126,7 +128,7 @@ def callback(
         logger.info("sign-in rejected code=%s reason=%s", code_, rejection)
         return _sign_in_failed(code_)
 
-    response = RedirectResponse(transaction["returnTo"], status_code=302)
+    response = RedirectResponse(landing, status_code=302)
     response.delete_cookie(TRANSACTION_COOKIE, path=TRANSACTION_PATH, **_cookie_flags())
     response.set_cookie(
         SESSION_COOKIE,

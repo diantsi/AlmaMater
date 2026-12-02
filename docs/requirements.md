@@ -23,6 +23,11 @@ The complete story map arranges the source story pool across the six stages of t
 
 The MVP scope follows the In Scope/Out of Scope decisions in `3.3_story_mapping_scope.md`. In-scope source stories are decomposed into atomic stories using the decomposition approach in `3.4_mvp_story_refinement.md`.
 
+### Scope changes of 2026-12-02
+
+- **Organisation dashboard lists own upcoming events.** After sign-in an organisation's registered address lands on `/organisation`, which lists the organisation's upcoming events with edit and cancel (US-02, D-11). Past and cancelled events stay unlisted; US-04 remains out of scope.
+- **Closed registration is shown.** After the registration deadline the details page marks registration as closed; the event stays in the catalog until it starts (US-21, D-13).
+
 ### Scope changes of 2026-10-28
 
 - **Members-only access.** Everyone, organisers and students alike, signs in with a NaUKMA `@ukma.edu.ua` account before seeing any listing. The `Events` page, event details and shared links are not public (US-55a, US-55b; US-43 and US-49 now depend on US-55b).
@@ -61,7 +66,7 @@ The MVP scope follows the In Scope/Out of Scope decisions in `3.3_story_mapping_
 | 6. Success | US-45a | US-45 | Subscribe to email updates about an event |
 | 6. Success | US-45b | US-45 | Notify subscribers when an event’s date, time, format, venue or link, or participation changes |
 | 6. Success | US-45c | US-45 | Notify subscribers when an event is cancelled |
-| 6. Success | US-47 | US-47 | Keep an event discoverable until its scheduled date |
+| 6. Success | US-47 | US-47 | Keep an event discoverable until it starts |
 | 6. Success | US-49 | US-49 | Browse events on the `Events` page |
 | 6. Success | US-50a | US-50 | Filter events by one or more topics |
 | 6. Success | US-50b | US-50 | Filter events by one or more faculties |

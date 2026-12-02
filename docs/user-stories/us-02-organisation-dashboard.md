@@ -11,9 +11,9 @@
 
 ## Description
 
-Land on the organisation dashboard.
+Land on the organisation dashboard, which lists the organisation’s own upcoming events with edit and cancel actions and offers event creation (D-11). Cancelled and past events are not listed (US-04 stays out of scope).
 
 ## Acceptance criteria
 
-- **Given** an authenticated organiser is linked to an organisation, **when** sign-in completes, **then** the organiser lands on that organisation’s dashboard.
+- **Given** an authenticated organiser is linked to an organisation, **when** sign-in completes, **then** the organiser lands on that organisation’s dashboard, unless a specific page such as a shared event link was requested.
 - **Given** a user is not linked to an organisation, **when** sign-in completes, **then** the platform does not present that user with another organisation’s dashboard.
