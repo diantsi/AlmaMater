@@ -1,8 +1,8 @@
 # AlmaMater — MVP Data Model and Persistence Contract
 
 **Practice:** 4.3 — Technical contracts  
-**Status:** MVP contract aligned with the requirements digest (D-01…D-14, A-01…A-18); partially implemented: migrations `0002`–`0004` create `organizations`, `topics`, `faculties`, `events` (with `created_by_user_id` / `cancelled_by_user_id`), `users`, `sessions`, `event_subscriptions` and `notification_deliveries`; events are created, edited and cancelled through the API; the development seed inserts events only for organisation addresses that have already signed in (each event needs its creator)  
-**Date:** 2026-10-28  
+**Status:** MVP contract aligned with the requirements digest (D-01…D-14, A-01…A-18); implemented: migrations `0002`–`0004` create `organizations`, `topics`, `faculties`, `events` (with `created_by_user_id` / `cancelled_by_user_id`), `users`, `sessions`, `event_subscriptions` and `notification_deliveries`; events are created, edited and cancelled through the API; the development seed inserts events only for organisation addresses that have already signed in (each event needs its creator)  
+**Date:** 2026-10-28, updated 2026-12-02 (D-11…D-14)  
 **Related:** [`api-contracts.md`](api-contracts.md), [`requirements.md`](requirements.md), [`analysis/requirements-digest.md`](analysis/requirements-digest.md), [`user-stories/`](user-stories/), ADRs in [`../raw_research_output/adr/`](../raw_research_output/adr/)
 
 ## 1. Purpose and scope
@@ -278,5 +278,5 @@ Changing requiredness changes DB nullability and API validation together.
 
 ## 8. Open inputs before implementation
 
-- Real seed data: the organisation register with registered addresses, the topic list, the faculty list (D-07, A-07). Do not invent values.
+- Real seed data: the organisation register with registered addresses, the topic list, the faculty list (D-07, A-07). Do not invent values. Until it arrives, `backend/seed/data.json` holds mock development data only (product owner, 2026-12-02; `api-contracts.md` §10.2).
 - Settled: the Office 365 app registration (`api-contracts.md` §10.1); the mail transport, Microsoft Graph from one team mailbox (§10.3); session lifetime, 30 days absolute and 7 days inactivity; delivery retries, 5 attempts with waits of 1, 5, 15 and 60 minutes, rows kept except unsent change deliveries of a member who unsubscribes (§10.4, D-14).

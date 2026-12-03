@@ -16,4 +16,4 @@ Indicate whether newcomers are welcome.
 ## Acceptance criteria
 
 - **Given** an organiser specifies whether newcomers are welcome, **when** the event is published, **then** the selected value is communicated accurately in the event details.
-- **Given** no eligibility choice has been made and the choice is configured as required, **when** publication is attempted, **then** publication is blocked and the missing choice is identified.
+- **Given** no eligibility choice has been made (the field is optional, D-01), **when** an otherwise valid event is published, **then** publication is not blocked and the details page does not imply whether newcomers are welcome.

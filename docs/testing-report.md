@@ -32,8 +32,8 @@ The “Passed” label means actual interaction with the UI, not a conclusion dr
 | Passed | “Create event” without a session: `/login?returnTo=%2Fevents%2Fnew`, the form is not displayed |
 | Passed | Open `/sign-in?error=UNIVERSITY_ACCOUNT_REQUIRED`: a Ukrainian message about university email is visible; the message was checked via a direct URL, not an actual Microsoft rejection |
 | Passed | Visual inspection of the sign-in page on desktop: heading, illustration, message, and button are readable and do not overlap |
-| Passed | Actual Office 365 login, post-login return, sign-out: `OIDC_CLIENT_SECRET` is empty in the local `.env`; a working configuration and user login are required |
-| Passed   | Catalog/filters, creation/editing/cancellation, subscription through the UI: depend on authorization. Their API tests passed, but this does not replace manual testing |
+| Passed | Actual Office 365 login with `OIDC_CLIENT_SECRET` set in `.env`, post-login return to the requested page, sign-out (confirmed by the product owner on 2026-12-02, `user-story-audit.md` §7) |
+| Passed | Signed in: catalog and filters, event creation, editing, cancellation and subscription through the UI (confirmed by the product owner on 2026-12-02, `user-story-audit.md` §7) |
 | Not executed | Mobile width, full keyboard navigation, two tabs with an editing conflict, and actual email delivery |
 
 The application was left running  for further manual testing. 

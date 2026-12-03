@@ -1,48 +1,131 @@
-# Alma mater
+# AlmaMater
 
-# Made by:
-- Diana Tsisaruk - Product Manager / UI/UX Designer
-- Oleksandr Skoromnov - Backend Developer
-- Alona Dmytrokhina - Frontend Developer
-- Vika Romaniuk - QA Engineer / Technical Writer
-- Volodymyr Melnyk - Backend Developer
-- Dariia Shyn - Frontend Developer
+A members-only event catalog for NaUKMA: student organisations publish structured events, students find them and follow the organiser's own participation route.
 
-# Problem
-Students who want to integrate into university life, gain practical experience, explore academic or career directions, or contribute to meaningful initiatives often discover opportunities through fragmented, incomplete, or late information. Announcements are spread across social media, group chats, email, university pages, and word of mouth, making relevant opportunities easy to miss and difficult to evaluate. Student organizations face the corresponding challenge of reaching students outside their existing audiences while keeping event details complete and up to date.
+## Contents
 
-# Solution
-AlmaMater aims to provide a reliable, centralized catalog where NaUKMA students can discover and evaluate university events, activities, and opportunities. Student organizations publish structured listings, while students use topic and faculty filters to find relevant options and continue through an external registration form, direct organizer contact, or open attendance. The MVP focuses on the discovery and evaluation stages rather than attempting to guarantee attendance, belonging, skill development, or other long-term outcomes.
+- [About](#about)
+- [Final MVP](#final-mvp)
+- [Repository Map](#repository-map)
+- [Run Locally](#run-locally)
+  - [1. Install the tools](#1-install-the-tools)
+  - [2. Get the code and the config](#2-get-the-code-and-the-config)
+  - [3. Build, start and load data](#3-build-start-and-load-data)
+  - [4. Open the app](#4-open-the-app)
+  - [5. Verify, stop, reset](#5-verify-stop-reset)
+  - [Notification emails](#notification-emails)
+- [Try the Scenario Live](#try-the-scenario-live)
+- [Team](#team)
 
-# Run locally
-Prerequisites: Docker with Compose v2, and GNU `make`.
+## About
+
+NaUKMA students hear about events, clubs and opportunities through a dozen channels: Telegram and Instagram pages, cohort chats, email, word of mouth. Announcements arrive incomplete or too late, often after the registration deadline. Student organisations face the reverse problem: their posts reach only their own followers and quickly sink in the feed.
+
+AlmaMater gives both sides one place. The **primary users** are NaUKMA students looking for events that fit their interests and schedule, and the **content publishers** are student organisations, each signing in with its registered Office 365 address. Everyone signs in with a `@ukma.edu.ua` account, so listings and contact details stay inside the university. The product covers discovering and evaluating events; registration itself stays where organisers already run it (a Google Form, direct contact or open attendance).
+
+## Final MVP
+
+All 39 MVP user stories are implemented ([audit](docs/user-story-audit.md), [story catalogue](docs/user-stories/README.md)).
+
+| Area | What works | Stories |
+|---|---|---|
+| Sign-in and access | Office 365 sign-in for `@ukma.edu.ua` accounts only; server-side sessions, CSRF on every change. A signed-out visitor sees no event content and is sent to `/login`, then back to the requested page, so shared links work after sign-in | US-01, US-55a, US-55b |
+| Organisation dashboard | A registered organisation address lands on `/organisation` with its upcoming events, a create action and edit/cancel per event; events are always attributed to the signed-in organisation, never to a client-supplied one | US-02, US-03, US-07 |
+| Event publishing | One `/events/new` form for every field: title, description, date and start time, speaker, topic, faculty, audience, newcomers welcome, format with venue or meeting link, duration, registration deadline. Required fields are marked; all errors are listed together and entered values are kept | US-12a–c, US-13, US-15a–b, US-16a–b, US-17a–c, US-21, US-36 |
+| Participation method | Google Form, direct contact or open attendance, showing only the fields of the chosen method | US-25, US-26 |
+| Publication | Publishing goes live at once and shows a confirmation with a copyable share link | US-39, US-41, US-43 |
+| Edit and cancel | The owning organisation edits an event at the same URL or cancels it; a cancelled or past event stays readable at its link but leaves the catalog | US-44a, US-44b, US-47 |
+| Catalog | `/events` lists upcoming events by start time, with multi-select topic, faculty and organisation filters and a date range, all kept in the URL | US-49, US-50a–d |
+| Event details | `/events/:eventId` shows every supplied field and the participation route; after the registration deadline it marks registration as closed | US-21, US-51, US-52a–c |
+| Email updates | Members subscribe to an event and get an email when its date, time, format, venue, link or participation method changes, or when it is cancelled | US-45a–c |
+
+**Deferred from the initial plan.** The first concept also had profiles, team search, in-app applications and RSVP, chat, comments, reviews, recommendations, a map, check-ins and calendar integration. After the critical analysis the team narrowed the MVP to "an organisation publishes, a student finds" ([product discovery](docs/product-discovery.md)). Later decisions also left out drafts, listing previews, moderation, reminders and automatic posting to social channels ([scope](docs/requirements.md#3-scope)). Two plan changes went the other way: the catalog became members-only, and email updates moved into the MVP. The organisation register, topics and faculties are mock data for now.
+
+## Repository Map
+
+| Path | Contents |
+|---|---|
+| [`frontend/`](frontend/) | React + Vite client: pages in `src/pages/`, components in `src/components/`, API calls in `src/api/`, form and time logic with Vitest tests in `src/lib/` ([contract](frontend/AGENTS.md)) |
+| [`backend/`](backend/) | FastAPI + SQLAlchemy server: one module per area in `app/` (`auth`, `events`, `notifications`, `organisations`, `dictionaries`), Alembic migrations, the seeder with mock data in `seed/data.json`, pytest suite in `tests/` ([contract](backend/AGENTS.md)) |
+| [`docs/`](docs/) | Requirements and technical contracts ([index](docs/AGENTS.md)) |
+| ↳ [`requirements.md`](docs/requirements.md), [`user-stories/`](docs/user-stories/) | User journey, story map, MVP scope; one file per user story with acceptance criteria |
+| ↳ [`analysis/requirements-digest.md`](docs/analysis/requirements-digest.md) | Requirements analysis and product-owner decisions |
+| ↳ [`api-contracts.md`](docs/api-contracts.md), [`database-schema.md`](docs/database-schema.md) | HTTP API contract and data model |
+| ↳ [`testing-strategy.md`](docs/testing-strategy.md), [`testing-report.md`](docs/testing-report.md), [`user-story-audit.md`](docs/user-story-audit.md) | Testing approach, results and the user story compliance audit |
+| ↳ [`product-discovery.md`](docs/product-discovery.md) | Initial hypothesis, personas, Value Proposition Canvas, critical analysis |
+| ↳ [`commands.md`](docs/commands.md) | Every `make` target |
+| [`raw_research_output/adr/`](raw_research_output/adr/) | Architecture decisions ADR-001…007: repository, UI, backend, storage, authentication, local runtime, notifications |
+| [`raw_research_output/p2/`](raw_research_output/p2/), [`p3/`](raw_research_output/p3/) | Raw practice outputs: audience analysis, VPC, critical analysis, user journey, story map, scope |
+| [`prompts/`](prompts/) | Prompts used with AI at each stage, from audience analysis to the final audit |
+| [`Makefile`](Makefile), [`compose.yaml`](compose.yaml), [`.env.example`](.env.example) | Single entry point for commands, the local Docker stack, placeholder config |
+| [`AGENTS.md`](AGENTS.md) | Working rules for AI agents and contributors (DOX) |
+
+## Run Locally
+
+Short version, once the tools below are installed:
 
 ```sh
 make up      # creates .env from .env.example if missing, builds and starts frontend, backend, db, migrate, worker
 make check   # runs Ruff, ESLint, type checking, backend and frontend tests, smoke test and frontend build
 ```
 
-Open http://localhost:5173 for the public landing page; everything else needs Office 365 sign-in, which works once `OIDC_CLIENT_SECRET` is set in `.env` . `make seed file=seed/data.example.json` loads  example organisations, topics, faculties and the team's organiser accounts. `make switch-org email=<all|email>` turns those team accounts into plain members and back. Stop the stack with `make down`. `make help` lists all targets; see `docs/commands.md`.
+### 1. Install the tools
 
-What works today:
+| Tool | Version | Notes |
+|---|---|---|
+| Git | any recent | To clone the repository |
+| Docker with Docker Compose v2 | Compose 2.13 or newer (checked with Docker 29.8, Compose 5.6) | Docker Desktop on macOS and Windows, Docker Engine + Compose plugin on Linux. Check with `docker compose version` |
+| GNU Make | 3.81 or newer | Preinstalled on macOS with the Xcode Command Line Tools (`xcode-select --install`); `sudo apt install make` on Debian/Ubuntu. On Windows run everything inside WSL 2 |
 
-- **Sign-in:** Office 365 for `@ukma.edu.ua` accounts only, server-side sessions, CSRF on every change. A signed-out visitor is sent to `/login` and back to the requested page afterwards; sign-in errors are shown on `/sign-in`.
-- **Students:** the `/events` catalog of upcoming events with topic, faculty, date-range and organisation filters (kept in the URL), and the `/events/:eventId` details page with the participation route (Google Form, organiser contact or open attendance). The page marks registration as closed once the deadline passes, and members can subscribe to email updates about the event.
-- **Organisers** (a registered organisation address): land on the `/organisation` dashboard with their upcoming events, publish through the `/events/new` form with every event field, get a confirmation with a copyable share link, and edit or cancel their own events.
-- **Emails:** subscribers are notified when an event's date, time, format, venue, link or participation method changes, or it is cancelled (see below).
+Node.js, Python and PostgreSQL are **not** needed on your machine: they run in containers with pinned versions (Node.js 20.18.1, Python 3.12.8, PostgreSQL 16.6), and dependencies are installed while the images build from `frontend/package-lock.json` and `backend/pyproject.toml`. Every command goes through `make`; you never call `npm`, `pip` or `docker compose` directly.
 
-## Notification emails
-When a subscribed event's date, time, format, venue, link or participation method changes, or the event is cancelled, the `worker` service emails every subscriber. `make up` starts it.
+### 2. Get the code and the config
 
-- By default (`MAIL_DRY_RUN=true`, also when the key is missing from an older `.env`) nothing is sent, and each finished email is printed to the worker log instead. Watch it with `make logs service=worker`.
-- To send real emails from a team Office 365 mailbox:
-  1. Run `make mail-login`, open the link it prints and enter the code while signed in as the sending mailbox. The sign-in is kept until `make db-reset`.
-  2. Set `MAIL_DRY_RUN=false` in `.env` and run `make up`.
+```sh
+git clone <repository URL> AlmaMater
+cd AlmaMater
+```
 
-## Try the scenario live
+All configuration lives in `.env`, which `make up` creates from [`.env.example`](.env.example) on the first run. The example lists every variable and port with safe local placeholders. Before the first run, change these in `.env` if needed:
+
+- `OIDC_CLIENT_SECRET`: the only secret. Ask the team for it privately and put it only into `.env` (never commit `.env`). Without it the landing page opens but Office 365 sign-in fails.
+- `FRONTEND_PORT` (5173), `BACKEND_PORT` (8000), `DB_PORT` (5432): change one if it is already taken on your machine. Sign-in only works on port 5173, because that callback URL is the one registered for the app.
+
+### 3. Build, start and load data
+
+```sh
+make up      # first run builds the images and installs dependencies: a few minutes
+make ps      # db, backend, frontend and worker are "Up"; the one-off migrate job shows "Exited (0)"
+make seed    # mock organisations, topics, faculties and the team's organiser accounts
+```
+
+### 4. Open the app
+
+- UI: http://localhost:5173. Sign in with a `@ukma.edu.ua` account. An account listed under `accounts` in [`backend/seed/data.json`](backend/seed/data.json) lands on its organisation dashboard; any other university account is a plain member.
+- Each organiser account has one mock event, inserted only once that account has signed in: sign in, then run `make seed` again.
+- API docs (Swagger UI): http://localhost:8000/docs.
+
+### 5. Verify, stop, reset
+
+```sh
+make check      # every linter, test, smoke check and the production build; the stack must be up
+make down       # stop the stack, keep the database
+make db-reset   # DESTRUCTIVE: wipe the database and the mailbox sign-in, then start again with fresh migrations
+```
+
+`make switch-org email=<all|email>` turns the team's accounts into plain members and back, `make logs service=<name>` follows one service's log, and `make help` lists every target ([`docs/commands.md`](docs/commands.md)).
+
+**Troubleshooting.** `set SESSION_SECRET in .env` means `.env` was created by hand without it: delete `.env` and run `make up` again. "port is already allocated" means another program uses a port: change it in `.env` (step 2). If the UI shows errors right after `make up`, wait until `make ps` shows the `migrate` job finished, or read `make logs service=backend`.
+
+### Notification emails
+
+Notification emails are sent by the `worker` service. By default (`MAIL_DRY_RUN=true`) nothing is sent and each email is printed to `make logs service=worker`. To send real emails from a team Office 365 mailbox, run `make mail-login` once, enter the printed code as that mailbox, then set `MAIL_DRY_RUN=false` in `.env` and run `make up`.
+
+## Try the Scenario Live
+
 Scenario: an organisation publishes an event and it appears in the catalog.
 
-1. Start the stack and load example data: `make up`, then `make seed file=seed/data.example.json`.
+1. Start the stack and load mock data: `make up`, then `make seed`.
 2. Open http://localhost:5173 and sign in with an organiser account from `accounts` in `backend/seed/data.json`. You land on the organisation dashboard (`/organisation`).
 3. Click **Створити подію** (Create event), fill in the required fields with a future start time, choose a format and participation method, then click **Опублікувати** (Publish).
 4. Check the confirmation and copy the share link, then open the catalog (`/events`): the new event card shows its title, start time, organisation and format.
@@ -50,45 +133,11 @@ Scenario: an organisation publishes an event and it appears in the catalog.
 
 To see validation, submit the form with empty fields, a non-`https://` link or a duration of `0`: errors appear under the inputs and in the summary at the top.
 
-# Users 
-The platform is designed for:
-• Students looking for relevant university events, communities, and a clear way to participate in campus life
-• Students looking for practical experience and academic or career-development opportunities
-• Student organizations, initiative groups, and event organizers publishing opportunities
+## Team
 
-The primary student audience includes students seeking a clearer entry into university life and development-oriented students seeking practical, academic, or career opportunities. Both groups risk missing suitable activities because information is fragmented, incomplete, or arrives too late. Student organizations are the third key persona because they publish the current and complete listings that make the platform useful. Project initiators seeking teammates, teachers, and university staff are potential future audiences rather than the initial focus.
-
-## Key User Profiles
-
-The MVP uses three key personas based on their roles and underlying goals rather than faculty or study year. One student persona seeks a manageable entry into university life and communities; the other seeks practical experience and academic or career development. The organizer persona needs to publish complete, current listings and reach relevant students beyond an existing audience.
-
-| Identified Key User Group | Key Characteristics (Needs & Context) | Core Use Cases for AlmaMater | Current Alternatives (What they use today) |
-|:---|:---|:---|:---|
-| **Students Integrating into University Life** | Students who want to participate in campus life, discover communities, and develop a sense of belonging, but lack a clear overview of available events. They need enough practical and social context to decide whether an activity is relevant and manageable. | - Discovering events and student communities in one catalog.<br>- Filtering activities by topic, faculty, date, or organization.<br>- Checking the format, location, audience, requirements, and participation method.<br>- Finding a clear first step into university activities. | - Cohort and faculty chats.<br>- Instagram and Telegram pages.<br>- Recommendations from classmates.<br>- Word of mouth. |
-| **Development-Oriented Opportunity Seekers** | Students actively looking for practical experience, academic or career direction, and evidence of competence. They compare an opportunity's expected value with its time, travel, workload, and application requirements. | - Finding workshops, projects, competitions, and academic opportunities.<br>- Comparing structured requirements, deadlines, formats, and commitment levels.<br>- Discovering options outside their personal networks.<br>- Continuing to an external application or organizer contact. | - Telegram and Instagram announcements.<br>- Faculty email and university pages.<br>- LinkedIn.<br>- Recommendations from active peers or teachers. |
-| **Student Organizations & Initiative Organizers** | Club coordinators, event organizers, and initiative-group members who need relevant reach beyond their current followers and a stable, complete source of event information. They are essential to solving the platform's content cold-start problem. | - Publishing structured and up-to-date listings.<br>- Making participation requirements and methods clear.<br>- Sharing one listing through existing communication channels.<br>- Directing students to a Google Form, organizer contact, or open attendance. | - Instagram and Telegram posts.<br>- Google Forms.<br>- Group chats and partner reposts.<br>- Email and manual spreadsheets. |
-
-## Value Proposition Canvas
-
-The following table connects each audience's underlying **Jobs**, **Pains**, and **Gains** with the value that the agreed MVP can realistically provide. It does not attribute long-term outcomes to AlmaMater that depend on the quality of the activity or the user's ability to attend.
-
-| User Profile | Jobs | Pains | Gains | Solution |
-|:-------------|:-----|:------|:------|:---------|
-| **Students Integrating into University Life** | - Understand which events and communities are currently open.<br>- Find activities that match their interests and circumstances.<br>- Evaluate what participation involves before committing.<br>- Take a manageable first step into university life. | - Event information is fragmented across channels and may arrive too late.<br>- It may be unclear who an event is for or whether newcomers can participate.<br>- Announcements may omit format, location, duration, requirements, or participation instructions.<br>- Social uncertainty, workload, travel, and safety concerns can prevent attendance even when an event is known. | - One place to review current university events.<br>- More confidence that an activity is relevant and feasible.<br>- Enough context to plan participation in advance.<br>- A clearer route into student communities and recurring activities. | - Centralized catalog across onboarded student organizations.<br>- Topic, faculty, date, and organization filters.<br>- Structured event details and a clear participation method.<br>- University email authentication; only registered organisation addresses can publish.<br>**Limit:** AlmaMater can improve event discovery and reduce uncertainty, but it cannot guarantee attendance, inclusion, belonging, or lasting relationships. |
-| **Development-Oriented Opportunity Seekers** | - Find practical learning, academic, and career opportunities before deadlines.<br>- Compare requirements, time costs, and expected outcomes.<br>- Test a direction and gain useful experience.<br>- Preserve access to opportunities outside existing networks. | - Announcements are fragmented and may be found too late.<br>- Promotional descriptions often omit level, requirements, commitment, or outcomes.<br>- It is difficult to judge organizer credibility and listing status.<br>- Participation may not deliver the expected experience. | - Faster discovery of a limited set of relevant options.<br>- Better comparison before committing.<br>- More time to prepare or apply.<br>- Access to opportunities beyond personal contacts. | - Centralized opportunity catalog.<br>- Structured requirements, deadlines, format, location, and commitment information.<br>- Topic and faculty filters.<br>- External application or organizer-contact links.<br>**Limit:** The MVP does not include personalized recommendations, applications, calendar integration, or guaranteed skill and career outcomes. |
-| **Student Organizations & Initiative Organizers** | - Reach relevant students before a deadline.<br>- Present enough detail for students to evaluate fit independently.<br>- Keep one current version of event information.<br>- Direct interested students to the correct participation method. | - Creating and maintaining announcements across channels takes time.<br>- Existing channels mainly reach current followers.<br>- Posts disappear quickly in feeds and chats.<br>- Incomplete or outdated copies lead to repeated questions and confusion.<br>- Another platform may add work without producing reach. | - Relevant visibility beyond the existing audience.<br>- One stable and complete listing.<br>- Longer discoverability before the event or deadline.<br>- Fewer repeated clarification requests.<br>- Evidence that the channel produces useful interactions. | - Structured publishing form and persistent catalog listing.<br>- Clear participation methods using existing Google Forms, direct contact, or open attendance.<br>- Discovery through topic and faculty filters.<br>- A listing link that can be shared through current channels.<br>**Limit:** The MVP does not centralize registration, attendance, participant management, or guarantee reach. |
-
-## Critical Analysis and Team Response
-
-| Risk / Weakness | Explanation | Suggested Improvement | Team Summary |
-|:----------------|:------------|:----------------------|:-------------|
-| **R1 — Scope is unrealistic for a student project** | The first release includes profiles, search, events, team formation, applications, chat, comments, reviews, recommendations, notifications, a map, check-ins, calendar integration, and authentication. Each represents a substantial product area. Attempting all of them risks producing many incomplete features without validating the central idea. | Define an MVP around verified profiles, structured listings, search, and RSVP/join requests. Treat chat, reviews, recommendations, map/check-ins, and calendar integration as later phases. | The team agrees to narrow the MVP. Initially, student organizations will create events and opportunities, while students will discover them and later register. Student-led initiatives, advanced validation, chat, reviews, recommendations, map features, and integrations will be deferred to later phases. |
-| **R2 — No primary user or initial use case is selected** | AlmaMater serves opportunity seekers, project initiators, organizations, and staff simultaneously. Their workflows and priorities differ, making product decisions and evaluation difficult. | Select one initial interaction, such as student organizations publishing opportunities for students to discover and join. Expand into peer team formation after establishing regular usage. | The initial focus will be student organizations as the main content publishers and students as the audience. The first use case is for organizations to publish events and opportunities that students can discover. |
-| **R3 — The platform depends on content before it has users** | Students receive little value without current listings, while organizers receive little value without an active audience. Empty or outdated listings could quickly undermine trust. | Establish a launch strategy with several university organizations or departments committed to publishing and maintaining opportunities before student onboarding. | Before launch, the team plans to involve several key student organizations, seed the platform with events, and ask those organizations to promote it among students. |
-| **R4 — Verification is treated as trust** | A corporate email confirms university affiliation but does not establish that a listing is official, a claimed skill is genuine, or a user will behave appropriately. Allowing every authenticated user to publish and contact others creates spam and impersonation risks. | Distinguish verified university membership from verified organization/staff status. Define reporting, moderation, content ownership, and organizer verification rules. | Corporate email will verify university membership, while content will also undergo automated checks. An administrator or moderator will handle complex cases and remove inappropriate listings. |
-| **R5 — Privacy and safety boundaries are undefined** | Searchable skills, faculty details, direct invitations, reviews, map notes, and check-ins expose personal or location-related information. The README does not specify visibility controls or whether check-ins are live. | Make sensitive profile fields optional, provide visibility and contact controls, and avoid public live check-ins. Define blocking, reporting, and data-retention expectations. | Only a user's full name, faculty, major, and year of study will be required; all other profile information will be optional. Location tracking is not planned, so the team considers this risk limited. |
-| **R6 — Reviews and endorsements may be unreliable or harmful** | The purpose and eligibility rules for reviews are unclear. Unverified endorsements can become popularity signals, while negative reviews may create disputes or reputational harm. | Remove reviews from the first release or restrict them to confirmed collaborations using structured, private feedback. Clearly define moderation and appeal rules before introducing public reputation features. | Reviews and participant endorsements will be removed from the MVP to avoid disputed ratings and additional moderation requirements. |
-| **R7 — Joining workflows are inconsistent** | “RSVP,” “join request,” “apply,” and “one-click registration” appear across the README without defining when each applies or who approves participation. Events, selective projects, and recurring groups require different rules. | Define explicit listing modes: open RSVP, approval-required application, and external registration. Specify capacity, waitlist, cancellation, and acceptance behavior for each. | In the MVP, the organizer will choose how participants join: through an external Google Form, by contacting the project leader, or through open attendance without registration. A custom application workflow will not be developed yet. |
-| **R8 — Personalization assumptions are unsupported** | Recommendations promise relevant opportunities, but a new single-university platform may initially have too little content and interaction data for meaningful personalization. | Begin with user-selected interests, filters, saved searches, or category subscriptions. Describe algorithmic recommendations as a later possibility rather than an initial value proposition. | Personalization will be postponed until the platform has enough users and data. Faculty and topic filters will be sufficient for the MVP, and algorithmic recommendations may not be necessary at all. |
-| **R9 — Success is not defined** | The concept lists features and benefits but does not state what result would demonstrate that AlmaMater works. Registrations alone would not prove that students discover useful opportunities or form effective teams. | Define measurable outcomes such as active listings, listing-to-join conversion, successful team matches, repeat organizer usage, and participant attendance. | The team proposes measuring MVP success through the number of onboarded student organizations, system and integration stability, unique student-event interactions, and repeat use of the service. |
-| **R10 — Adoption over existing tools is assumed** | Organizers already use Instagram, Telegram, Google Forms, email, and spreadsheets. AlmaMater adds value only if maintaining another channel is easier or produces meaningfully better reach. | Define a clear adoption advantage and minimize duplicate work—for example, reusable listings, centralized applications, exportable participant lists, or links that organizers can share through existing channels. | The main advantage is centralized event information and the ability to enter announcement details once and distribute them through Instagram, WhatsApp, and Outlook. The form or parser should remain simple to avoid expanding the MVP unnecessarily. |
+- Diana Tsisaruk — Product Manager, Frontend Developer
+- Vika Romaniuk — UI/UX Designer, Frontend Developer
+- Oleksandr Skoromnov — Backend Developer: database, API endpoints, authentication
+- Volodymyr Melnyk — Backend Developer: notifications, business logic
+- Alona Dmytrokhina — QA Engineer: automated tests
+- Dariia Shyn — QA Engineer: manual testing, bug fixing

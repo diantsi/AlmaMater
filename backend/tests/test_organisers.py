@@ -176,7 +176,7 @@ def test_bare_login_means_university_address():
     assert data.accounts[0].email == EMAIL
 
 
-def test_example_seed_file_accounts_are_valid():
-    data = SeedFile.model_validate_json(Path("seed/data.example.json").read_text(encoding="utf-8"))
+def test_seed_file_accounts_are_valid():
+    data = SeedFile.model_validate_json(Path("seed/data.json").read_text(encoding="utf-8"))
 
     assert data.accounts and all(account.email.endswith("@ukma.edu.ua") for account in data.accounts)

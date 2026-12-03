@@ -40,7 +40,7 @@ migration: .env ## Create an Alembic revision; requires name=<slug>, optional re
 seed: .env ## Apply a seed file (default seed/data.json): organisations, topics, faculties, organiser accounts, events; optional file=<path>
 	$(COMPOSE) run --rm backend python -m app.seed.seeder $(if $(file),--file "$(file)")
 
-switch-org: .env ## Dev only: flip organiser rights of email=<all|email> listed in `accounts` of backend/seed/data.example.json
+switch-org: .env ## Dev only: flip organiser rights of email=<all|email> listed in `accounts` of backend/seed/data.json
 	@test -n "$(email)" || (echo "usage: make switch-org email=<all|email|login> (run from the repo root)" && exit 1)
 	$(COMPOSE) run --rm backend python -m app.seed.seeder --switch "$(email)" $(if $(file),--file "$(file)")
 

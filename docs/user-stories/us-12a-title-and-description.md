@@ -16,4 +16,4 @@ Enter an event title and description.
 ## Acceptance criteria
 
 - **Given** an organiser enters a title and description, **when** the event is published, **then** both saved values appear accurately on the event details page.
-- **Given** either field is configured as required and is empty, **when** publication is attempted, **then** publication is blocked and the missing field is identified.
+- **Given** either required field is empty, **when** publication is attempted, **then** publication is blocked and the missing field is identified.

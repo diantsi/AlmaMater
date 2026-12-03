@@ -23,6 +23,7 @@
 | Task touches… | Read first |
 |---|---|
 | Whether a feature is in the MVP | `requirements.md` §3 (Scope + "Scope changes" log) |
+| Personas, value proposition, why the scope was narrowed | `product-discovery.md` |
 | Behaviour of one feature / acceptance criteria | matching `user-stories/us-XX-*.md` (index: `requirements.md` §4 or `user-stories/README.md`) |
 | Open questions, ambiguities, product-owner decisions | `analysis/requirements-digest.md` |
 | HTTP routes, DTOs, validation, error codes, auth/CSRF/session | `api-contracts.md` |
@@ -43,7 +44,7 @@
 - A scope change gets a dated entry under "Scope changes of …" in `requirements.md`, then the digest and both contracts are aligned
 - `api-contracts.md` and `database-schema.md` are a pair: changes to field names, nullability, enums, required fields or lifecycle rules update both in the same change
 - API JSON uses `camelCase`; DB columns use `snake_case`; all JSON errors use the envelope in `api-contracts.md` §7
-- Never invent seed data (topics, faculties, organisations, organiser emails); the docs mark these as pending team input
+- Never invent seed data (topics, faculties, organisations, organiser emails); the real register is pending team input and `backend/seed/data.json` holds mock development data only (product owner, 2026-12-02)
 
 ## Work Guidance
 
@@ -54,12 +55,13 @@
 No child AGENTS.md. Direct contents owned by this file:
 
 - `requirements.md` — user journey, story map, MVP In/Out of Scope, scope-change log, MVP story index
+- `product-discovery.md` — early product texts moved from the root `README.md`: initial problem/solution hypothesis, users and key personas, Value Proposition Canvas, critical analysis R1–R10 with team responses; a historical record, `requirements.md` §3 wins where they differ
 - `user-stories/` — one canonical file per MVP story (statement, dependencies, Given/When/Then acceptance criteria); `README.md` is the catalogue by journey step
 - `analysis/requirements-digest.md` — requirements analysis, product-owner decisions, gaps and open questions
 - `api-contracts.md` — MVP HTTP API contract (routes, DTOs, validation, errors)
 - `database-schema.md` — MVP PostgreSQL data model, constraints, event lifecycle
 - `testing-strategy.md` — testing scope, levels and tools, test organisation, test data management, execution; marks existing [E] vs proposed [P]; update it when tests, fixtures or test targets change
 - `testing-report.md` — automated tests implemented per user story, acceptance criteria → test cases, mutation checks with actual results, final run, remaining gaps
-- `test-generation-prompt.md` — the prompt that produced the tests in `testing-report.md` (historical input; do not edit)
 - `user-story-audit.md` — user story compliance audit (2026-12-02, from `prompts/7.1_user_story_audit.md`): per-criterion status table, deviations, story gaps, project issues by severity, product-owner questions, their answers and the resulting fixes (§7); a dated snapshot, re-run the prompt for a new audit instead of rewriting it
 - `commands.md` — `make`/`Makefile` convention for executive commands and the target list
+- `final-presentation.md` — final defence plan (Ukrainian): pitch, live demo script, AI-experience reflection, roles

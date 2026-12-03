@@ -15,5 +15,5 @@ Distinguish required fields from optional fields.
 
 ## Acceptance criteria
 
-- **Given** the organiser opens the event form, **when** the form is displayed, **then** every configured mandatory input is distinguishable from optional inputs.
+- **Given** the organiser opens the event form, **when** the form is displayed, **then** every mandatory input (D-01, D-05) is distinguishable from optional inputs.
 - **Given** a field is optional under the current selections, **when** it is left empty, **then** it is not presented as mandatory.

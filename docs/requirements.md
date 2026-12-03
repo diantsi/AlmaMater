@@ -2,7 +2,7 @@
 
 ## 1. User Journey
 
-The target Happy Path follows the head of a NaUKMA student organisation publishing an event.
+The target Happy Path follows the head of a NaUKMA student organisation publishing an event. It describes the target product, not the MVP: requirements, language, capacity, external channels and posts, previews, automated content checks and moderation have no MVP story and are out of scope (§3; digest A-15, G-16).
 
 1. **Sign in.** The organiser signs in with a NaUKMA university email. The system verifies university membership and the organisation role, then opens the organisation dashboard.
 2. **Start “Create event.”** The organiser selects the prominent creation action. The system opens an empty structured event form.
@@ -166,4 +166,4 @@ Each MVP user story has one canonical specification in `docs/user-stories/`. The
 - Update the relevant story file when its description, dependencies, or acceptance criteria change.
 - Update the scope tables and this index only when a story's scope, ID, journey step, or file name changes.
 
-The precise required-field matrix and accepted value sets are not specified at this stage. References below to required or valid values therefore mean values configured as such by the implementation.
+The required-field matrix is fixed by product-owner decisions D-01 and D-05 (`analysis/requirements-digest.md`; field rules in `database-schema.md` §5 and `api-contracts.md` §5.1). Accepted value sets follow A-07…A-10; topic, faculty and organisation lists come from seed data.

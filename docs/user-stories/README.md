@@ -11,7 +11,7 @@ This directory is the canonical catalog of the MVP user stories. Each story has 
 
 ## Acceptance-criteria convention
 
-The precise required-field matrix and accepted value sets are not specified at this stage. References below to required or valid values therefore mean values configured as such by the implementation.
+Required fields follow product-owner decisions D-01 and D-05: title, description, date and start time, topic, faculty, format, venue (in person) or meeting link (online), participation method and the field of the chosen method; every other field is optional. Valid values follow A-07…A-10 in `../analysis/requirements-digest.md`.
 
 Acceptance criteria use Given/When/Then phrasing and cover both the expected path and a relevant validation, permission, or empty-state case.
 

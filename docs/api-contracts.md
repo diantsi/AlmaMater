@@ -1,8 +1,8 @@
 # AlmaMater — MVP HTTP API Contract
 
 **Practice:** 4.3 — Technical contracts  
-**Status:** MVP contract aligned with the requirements digest (D-01…D-14, A-01…A-18); implemented so far: `GET /api/health`, the `auth/*` routes (Office 365 sign-in, sessions, CSRF), the members-only catalog reads, `POST /api/events`, `PATCH /api/events/{eventId}` and `POST /api/events/{eventId}/cancel` with organisation checks, the subscription routes and the notification worker (§6.8)  
-**Date:** 2026-10-28  
+**Status:** MVP contract aligned with the requirements digest (D-01…D-14, A-01…A-18); every route in §3 and the notification worker (§6.8) are implemented  
+**Date:** 2026-10-28, updated 2026-12-02 (D-11…D-14)  
 **Related:** [`database-schema.md`](database-schema.md), [`requirements.md`](requirements.md), [`analysis/requirements-digest.md`](analysis/requirements-digest.md), [`user-stories/`](user-stories/), ADRs in [`../raw_research_output/adr/`](../raw_research_output/adr/)
 
 ## 1. Contract boundaries
@@ -118,7 +118,7 @@ Errors: `401 NOT_AUTHENTICATED`.
 - topics, faculties: `{ "id": "uuid", "code": "code", "name": "Display name" }`
 - organisations: `{ "id": "uuid", "slug": "slug", "name": "Display name" }`
 
-`registered_email` is never exposed. The lists contain only approved seed records (not yet supplied). There are no mutation endpoints.
+`registered_email` is never exposed. The lists contain only seed records; so far the seed holds mock development data only (§10.2). There are no mutation endpoints.
 
 Errors: `401 NOT_AUTHENTICATED`, `500 INTERNAL_ERROR`.
 
@@ -385,7 +385,7 @@ Delivery failures are retried and never affect the API response that committed t
 
 ## 7. Unified error response
 
-Every non-2xx JSON API failure uses this envelope. OAuth redirects (`/auth/login`, `/auth/callback`) are the only exception.
+Every non-2xx JSON API failure uses this envelope. OAuth redirects (`/auth/login`, `/auth/callback`) are the only exception: a failed sign-in is reported as the `error` query parameter of the frontend `/sign-in` page (`AUTHENTICATION_FAILED` or `UNIVERSITY_ACCOUNT_REQUIRED`, §4), never as a JSON body.
 
 ```json
 {
@@ -411,8 +411,8 @@ Every non-2xx JSON API failure uses this envelope. OAuth redirects (`/auth/login
 | HTTP status | Code(s) | Typical cause |
 | --- | --- | --- |
 | `400 Bad Request` | `MALFORMED_REQUEST` | Invalid JSON, UUID or date syntax; unknown or immutable fields; PATCH without editable fields. |
-| `401 Unauthorized` | `NOT_AUTHENTICATED`, `AUTHENTICATION_FAILED` | Session missing, expired or revoked; sign-in failed. |
-| `403 Forbidden` | `ORGANIZATION_ACCESS_DENIED`, `UNIVERSITY_ACCOUNT_REQUIRED`, `INVALID_CSRF_TOKEN` | Caller does not manage the organisation; account is not `@ukma.edu.ua`; CSRF check failed. |
+| `401 Unauthorized` | `NOT_AUTHENTICATED` | Session missing, expired or revoked. |
+| `403 Forbidden` | `ORGANIZATION_ACCESS_DENIED`, `INVALID_CSRF_TOKEN` | Caller does not manage the organisation; CSRF check failed. |
 | `404 Not Found` | `EVENT_NOT_FOUND` | Valid UUID that identifies no event. |
 | `409 Conflict` | `EVENT_ALREADY_CANCELLED`, `EVENT_NOT_EDITABLE`, `EVENT_REVISION_CONFLICT`, `EVENT_NOT_SUBSCRIBABLE` | Illegal lifecycle operation or concurrent edit. |
 | `422 Unprocessable Content` | `VALIDATION_ERROR` | Missing or invalid required fields, unknown dictionary IDs, bad date relationships, incompatible conditional fields, `dateFrom > dateTo`. |
@@ -456,6 +456,6 @@ The route is anonymous and proves the UI–API connection. Database connectivity
 ## 10. Open inputs (must be settled before the related code)
 
 1. ~~Office 365 app registration and redirect URL for the NaUKMA tenant (ADR-005).~~ Settled: single-tenant app registration in the NaUKMA Entra tenant ("My organization only"); local redirect URL `http://localhost:5173/api/auth/callback` (through the frontend proxy); values in `OIDC_*` keys of `.env` (secret only there).
-2. The organisation register with registered addresses, plus the topic and faculty lists (D-07, A-07). Do not invent them.
+2. The organisation register with registered addresses, plus the topic and faculty lists (D-07, A-07). Do not invent them. Product owner, 2026-12-02: only mock data exists for the course project; `backend/seed/data.json` holds mock development data and is not the real register.
 3. ~~An authorised mail transport and sender address for the worker (ADR-007, A-18).~~ Settled: Microsoft Graph `sendMail` with delegated `Mail.Send` from one team Office 365 mailbox, through the §10.1 app registration (signed in once with `make mail-login`). The project is a course project, not a public launch, so a team mailbox is the sender.
 4. Session lifetime: settled at 30 days absolute and 7 days inactivity timeout (configurable via `SESSION_MAX_AGE_DAYS` / `SESSION_IDLE_DAYS`). Email delivery: settled at 5 attempts, waiting 1, 5, 15 and 60 minutes between them, then `FAILED`; delivery rows are kept, except unsent change deliveries removed when their member unsubscribes (§6.7).

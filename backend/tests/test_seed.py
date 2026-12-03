@@ -121,8 +121,8 @@ def test_seed_file_rejects_invalid_data(payload: dict):
         SeedFile.model_validate(payload)
 
 
-def test_example_seed_file_is_valid():
-    data = SeedFile.model_validate_json(Path("seed/data.example.json").read_text(encoding="utf-8"))
+def test_seed_file_is_valid():
+    data = SeedFile.model_validate_json(Path("seed/data.json").read_text(encoding="utf-8"))
 
     assert data.topics and data.faculties
     # Every dev organiser account publishes for a named organisation, not a "Test organisation (…)"
@@ -131,8 +131,8 @@ def test_example_seed_file_is_valid():
     assert sorted(event.organization_email for event in data.events) == sorted(row.email for row in data.accounts)
 
 
-def test_example_seed_events_are_publishable(db: Session):
-    data = SeedFile.model_validate_json(Path("seed/data.example.json").read_text(encoding="utf-8"))
+def test_seed_events_are_publishable(db: Session):
+    data = SeedFile.model_validate_json(Path("seed/data.json").read_text(encoding="utf-8"))
     data.accounts = []
     # Test-only addresses, so real accounts already in the dev DB do not interfere
     for index, event in enumerate(data.events):

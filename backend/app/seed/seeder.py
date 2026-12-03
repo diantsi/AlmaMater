@@ -39,8 +39,6 @@ from app.organisations.models import Organization
 from app.seed.schemas import EventSeed, OrganiserAccount, SeedFile, UniversityEmail
 
 DEFAULT_FILE = Path("seed/data.json")
-# Organiser accounts are dev-only, so switching defaults to the example file
-DEFAULT_SWITCH_FILE = Path("seed/data.example.json")
 DISABLED_SUFFIX = ".disabled"
 
 
@@ -200,7 +198,7 @@ def seed(session: Session, data: SeedFile, report=print) -> dict[str, int]:
 
 def _load(path: Path) -> SeedFile:
     if not path.is_file():
-        raise ValueError(f"seed file not found: {path}; copy seed/data.example.json and fill in team-supplied values")
+        raise ValueError(f"seed file not found: {path}")
     return SeedFile.model_validate_json(path.read_text(encoding="utf-8"))
 
 
@@ -208,10 +206,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--switch", metavar="ALL|EMAIL", help="flip one listed account, or every listed one")
     parser.add_argument(
-        "--file", type=Path, help=f"seed JSON (default: {DEFAULT_FILE}; with --switch: {DEFAULT_SWITCH_FILE})"
+        "--file", type=Path, help=f"seed JSON (default: {DEFAULT_FILE})"
     )
     args = parser.parse_args()
-    path = args.file or (DEFAULT_FILE if args.switch is None else DEFAULT_SWITCH_FILE)
+    path = args.file or DEFAULT_FILE
 
     try:
         data = _load(path)

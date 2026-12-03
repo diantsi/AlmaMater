@@ -15,7 +15,7 @@
 
 ### 1.2 Automated: covered today [E]
 
-`backend/tests/` (196 collected cases) and `frontend/src/**/*.test.js` (23 cases):
+`backend/tests/` (210 collected cases) and `frontend/src/**/*.test.js` (72 cases), counted on 2026-12-03:
 
 | File | Covers |
 |---|---|
@@ -29,6 +29,7 @@
 | `test_notifications_outbox.py` (US-45b/c) | D-10 trigger fields → one `CHANGED` row per subscriber; other fields, no-op and rejected edits → none; cancel → `CANCELLED` rows, subscriptions ended; repeated / unauthorised cancel → none |
 | `test_notifications_worker.py` (US-45b/c) | Real `claim` + `deliver` + templates: email text, Kyiv time, link, one recipient per Graph message, retry after 1 min, `FAILED` on the 5th failure |
 | `frontend/src/lib/eventForm.test.js` (US-44a) | `valuesFromEvent`, `buildPatch`, `validate`, `submissionErrors` for the edit form |
+| `frontend/src/lib/kyivTime.test.js` (BUG-01) | `kyivLocalToIso` / `isoToKyivLocal`: skipped spring hour and impossible dates rejected, offsets, round trips, autumn repeated hour |
 | `frontend/src/lib/eventStatus.test.js` (US-21) | `isRegistrationClosed`: no deadline, before, at and after it |
 
 ### 1.3 Coverage gaps
@@ -38,7 +39,7 @@ G1 (cancel), G2 (subscriptions) and G3 (outbox writes) are closed [E]. Remaining
 | # | Gap | What is still missing |
 |---|---|---|
 | G4 | Worker edge cases | Expired `SENDING` claim re-picked, `Retry-After` longer than the backoff, a render error counted as a failed attempt (success, 1-min retry and final `FAILED` are covered) |
-| G5 | Frontend pure logic | `buildPayload` (create), `lib/catalogFilters.js`, `lib/kyivTime.js` on its own, `api/http.js` (CSRF header, `ApiError`, `204 → null`, `401` redirect) |
+| G5 | Frontend pure logic | `buildPayload` (create), `lib/catalogFilters.js`, `api/http.js` (CSRF header, `ApiError`, `204 → null`, `401` redirect) |
 | G6 | Frontend components (critical paths only) | `EventForm` conditional switching and `422` field mapping; `EditEventPage` no-change message and `409 EVENT_REVISION_CONFLICT` reload; `CancelEventDialog` / `SubscriptionSection` pending guard and `409` handling; `canPublish`/`canManage` gating. Needs React Testing Library + jsdom |
 
 ### 1.4 Manual only
@@ -46,7 +47,7 @@ G1 (cancel), G2 (subscriptions) and G3 (outbox writes) are closed [E]. Remaining
 - Real Office 365 sign-in (ADR-005) and real Graph email delivery (`make mail-login`, `MAIL_DRY_RUN=false`). Automated tests use `FakeProvider` and dry-run mode
 - Visual design, responsive layout (desktop and mobile), animations, landing page, Ukrainian copy, accessibility review
 - Real concurrency (two tabs editing or cancelling, cancel racing subscribe, `SKIP LOCKED` with several workers)
-- The end-to-end checklist in `frontend/AGENTS.md` → Verification, run on `make seed file=seed/data.example.json`. Steps covered by G5/G6 tests can then be dropped from it
+- The end-to-end checklist in `frontend/AGENTS.md` → Verification, run on `make seed`. Steps covered by G5/G6 tests can then be dropped from it
 
 ## 2. Testing Levels and Tools
 
@@ -56,7 +57,7 @@ G1 (cancel), G2 (subscriptions) and G3 (outbox writes) are closed [E]. Remaining
 | Backend API / integration | pytest 8 + FastAPI `TestClient` (httpx) on the Compose PostgreSQL 16 | [E] main layer, incl. G1–G3 | Rules depend on PostgreSQL (CHECK constraints, `ON CONFLICT`, row locks, `timestamptz` Kyiv ranges) |
 | Backend unit | pytest | [E] seed schemas; [P] `emails.render`, `validate_event`, worker backoff | Pure functions, no HTTP |
 | Worker | pytest with `SessionLocal` and `mailer.send` (or Graph `requests.post`) monkeypatched | [E]; [P] G4 edge cases | The worker opens its own sessions and calls Graph |
-| Frontend unit + component | Vitest 2.1 (Node environment); [P] @testing-library/react + user-event + jsdom, `fetch` stubbed with `vi.stubGlobal` | [E] unit (`eventForm`); [P] G5–G6 | Vitest runs on the existing Vite config and ESM, with no separate bundler setup |
+| Frontend unit + component | Vitest 2.1 (Node environment); [P] @testing-library/react + user-event + jsdom, `fetch` stubbed with `vi.stubGlobal` | [E] unit (`eventForm`, `kyivTime`, `eventStatus`); [P] G5–G6 | Vitest runs on the existing Vite config and ESM, with no separate bundler setup |
 | Smoke / build | `make smoke`, `make frontend-build` | [E] | Proxy and production build |
 | E2E | Playwright | Deferred | Every route behind the landing page needs an Office 365 session; a test-login backdoor would be new attack surface |
 

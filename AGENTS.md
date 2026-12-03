@@ -99,7 +99,7 @@ Prerequisites: Docker with Compose v2 and GNU `make`. Full target list: `docs/co
 - `make check`: run Ruff, ESLint, TypeScript `checkJs`, backend pytest, frontend Vitest, API smoke test and frontend production build; the stack must be started with `make up` first
 - `make test-all`: every automated test (backend pytest, then frontend Vitest); `make test args="-k health"` / `make frontend-test`: one side only. Strategy and results: `docs/testing-strategy.md`, `docs/testing-report.md`
 - `make migrate` / `make migration name=<slug> rev=<id>`: apply / create Alembic migrations
-- `make seed [file=<path>]`: apply one seed file (default `backend/seed/data.json`): organisations, topics, faculties, organiser `accounts`, events; `file=seed/data.example.json` loads fake dev data, including the team organiser accounts and one event per account (an event is inserted once that account has signed in; re-run `make seed` after signing in)
+- `make seed [file=<path>]`: apply one seed file (default `backend/seed/data.json`): organisations, topics, faculties, organiser `accounts`, events; the default file holds mock dev data: the six team organiser accounts and one event per account (an event is inserted once that account has signed in; re-run `make seed` after signing in)
 - `make switch-org email=<all|email>`: dev-only switch of the team accounts listed in `accounts` of `backend/seed/data.json` between organiser and plain member
 - `make mail-login`: sign the team mailbox that sends notification emails in once, then set `MAIL_DRY_RUN=false`
 - `make logs service=<name>`, `make down`, `make help`
@@ -133,14 +133,14 @@ Prerequisites: Docker with Compose v2 and GNU `make`. Full target list: `docs/co
 
 Owned by root (no child AGENTS.md):
 
-- `README.md` — team, problem, solution, personas, value proposition, critical analysis, "Run locally"
+- `README.md` — product showcase: about (problem, primary users), final MVP features by user story and what was deferred, repository map, "Run Locally" (required tools and versions, step-by-step setup from a fresh clone, troubleshooting), live scenario, team; keep the tool versions in step with the Dockerfiles and `compose.yaml`; early discovery texts live in `docs/product-discovery.md`
 - `CLAUDE.md` — pointer to this file
 - `Makefile` — single entry point for executive commands (see `docs/commands.md`)
 - `compose.yaml` — local stack (`frontend`, `backend`, `db`, `migrate`, `worker`; volumes `db-data`, `mail-cache`); service layout documented in `docs/commands.md` §3
 - `.env.example` — local-only placeholder config (Postgres, `DB_PORT`, `FRONTEND_PORT`, `BACKEND_PORT`, `OIDC_*` app registration with an empty secret, `SESSION_SECRET`, `SESSION_MAX_AGE_DAYS`, `SESSION_IDLE_DAYS`, `COOKIE_SECURE`, `APP_PUBLIC_URL`, `MAIL_DRY_RUN`); `compose.yaml` refuses to start without `SESSION_SECRET`; `make up` copies it to the git-ignored `.env` only when `.env` is missing, so add new keys to an existing `.env` by hand
 - `raw_research_output/adr/` — ADR-001…007 (repo structure, UI, backend, data storage, auth, local runtime, event notifications)
 - `raw_research_output/p2/`, `raw_research_output/p3/` — historical practice outputs (audience analysis, VPC, critical analysis, user journey, story map, scope, MVP refinement, acceptance criteria)
-- `prompts/` — prompts for practice outputs 2.1–4.4, the walking skeleton (`4.5_scaffolding_skeleton.md`), frontend feature iterations (`5.1_frontend_iteration_1.md`, `5.2_frontend_iteration_2.md`, plan for iterations 3–8 in `5.5_frontend_iterations_plan.md`), Practice 5 guardrail fixes (`5.2_fixing_and_refactoring.md`) the AI code review (`5.4_ai_code_review.md`) and the user story compliance audit (`7.1_user_story_audit.md`)
+- `prompts/` — prompts for practice outputs 2.1–4.4, the walking skeleton (`4.5_scaffolding_skeleton.md`), frontend feature iterations (`5.1_frontend_iteration_1.md`, `5.2_frontend_iteration_2.md`, plan for iterations 3–8 in `5.5_frontend_iterations_plan.md`), Practice 5 guardrail fixes (`5.2_fixing_and_refactoring.md`), the AI code review (`5.4_ai_code_review.md`), the testing strategy (`6.1_testing_strategy.md`), test generation (`6.2_test_generation.md`), the testing audit (`testing-audit-prompt.md`) and the user story compliance audit (`7.1_user_story_audit.md`)
 
 ## Walking Skeleton Contract
 
@@ -174,4 +174,4 @@ The initial application skeleton must establish a working connection between the
 
 ### Verification
 
-- `make up`, then `make check`: Ruff backend lint, ESLint frontend lint, TypeScript `checkJs`, backend pytest (health, DB connection, Alembic migrations, auth and sessions, catalog, event create/update/cancel, subscriptions, notification outbox and worker), frontend Vitest (event form logic, Kyiv time conversion), frontend proxy smoke check and Vite production build
+- `make up`, then `make check`: Ruff backend lint, ESLint frontend lint, TypeScript `checkJs`, backend pytest (health, DB connection, Alembic migrations, auth and sessions, catalog, event create/update/cancel, subscriptions, notification outbox and worker), frontend Vitest (event form logic, Kyiv time conversion, registration-closed status), frontend proxy smoke check and Vite production build

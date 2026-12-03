@@ -15,5 +15,5 @@ Report missing or invalid fields before publication.
 
 ## Acceptance criteria
 
-- **Given** all configured mandatory fields contain valid values, **when** the organiser attempts publication, **then** validation passes without missing-field errors.
+- **Given** all mandatory fields (D-01, D-05) contain valid values, **when** the organiser attempts publication, **then** validation passes without missing-field errors.
 - **Given** fields are missing or invalid, **when** publication is attempted, **then** the event remains unpublished and every detected issue is identified without discarding other entered values.
