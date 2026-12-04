@@ -82,7 +82,7 @@ Node.js, Python and PostgreSQL are **not** needed on your machine: they run in c
 ### 2. Get the code and the config
 
 ```sh
-git clone <repository URL> AlmaMater
+git clone https://github.com/diantsi/AlmaMater
 cd AlmaMater
 ```
 
