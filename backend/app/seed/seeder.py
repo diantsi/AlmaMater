@@ -2,10 +2,12 @@
 
 `make seed [file=<path>]` applies the whole file in one transaction, in this order:
 1. organisations, topics and faculties are upserted by slug / code; rows missing from the file are left untouched;
-2. `accounts` (development only) get each `is_org` applied, see `set_organiser`;
+2. `accounts` (development only) get each `is_org` applied, see `set_organiser`, and a `users` row is
+   pre-registered for every listed account that has not signed in yet (identity provider `seed`), so its
+   events can be inserted without signing in; the first real Office 365 sign-in takes that row over;
 3. an event is inserted once per (organisation, title) and only when its `organization_email` is both an
-   organisation's registered address and a user who has signed in (the publisher, created_by_user_id);
-   otherwise it is skipped with a reason, so sign in once and seed again.
+   organisation's registered address and a user (the publisher, created_by_user_id); otherwise it is
+   skipped with a reason.
 
 `make switch-org email=<all|email>` flips the organiser state of one listed account or of every listed account.
 Only accounts listed in the file are ever touched. A user manages an organisation iff their email equals its
@@ -31,6 +33,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.auth.models import User
+from app.auth.service import SEED_IDENTITY_PROVIDER
 from app.db.session import SessionLocal
 from app.dictionaries.models import Faculty, Topic
 from app.events.models import Event, EventStatus
@@ -123,6 +126,23 @@ def switch_organiser(session: Session, account: OrganiserAccount) -> str:
     return _apply(session, account, _by_email(session, account.email) is None)
 
 
+def register_account(session: Session, email: str, now: datetime) -> str | None:
+    """Pre-register a listed account as a signed-in user (dev only); returns a report line, None when it exists."""
+    if session.scalars(select(User.id).where(User.email == email)).first() is not None:
+        return None
+    session.add(
+        User(
+            identity_provider=SEED_IDENTITY_PROVIDER,
+            provider_subject=email,
+            email=email,
+            created_at=now,
+            last_login_at=now,
+        )
+    )
+    session.flush()
+    return f"{email}: registered as a signed-in user (seed placeholder until the first real sign-in)"
+
+
 def _switch_targets(accounts: list[OrganiserAccount], target: str, path: Path) -> list[OrganiserAccount]:
     if target == "all":
         return list(accounts)
@@ -140,7 +160,7 @@ def _insert_event(session: Session, row: EventSeed, now: datetime) -> str | None
         return "no organisation has this registered address (add it to `accounts` with is_org: true)"
     user = session.scalars(select(User).where(User.email == row.organization_email)).first()
     if user is None:
-        return "this account has not signed in yet"
+        return "no user has this email (list it in `accounts` or sign in once)"
     duplicate = select(Event.id).where(Event.organization_id == organization.id, Event.title == row.title)
     if session.scalars(duplicate).first() is not None:
         return "already exists"
@@ -178,10 +198,12 @@ def seed(session: Session, data: SeedFile, report=print) -> dict[str, int]:
     _upsert(session, Organization, "slug", [row.model_dump() for row in data.organizations])
     _upsert(session, Topic, "code", [row.model_dump() for row in data.topics])
     _upsert(session, Faculty, "code", [row.model_dump() for row in data.faculties])
+    now, inserted = datetime.now(UTC), 0
     for account in data.accounts:
         report(_apply(session, account, account.is_org))
+        if (registered := register_account(session, account.email, now)) is not None:
+            report(registered)
 
-    now, inserted = datetime.now(UTC), 0
     for row in data.events:
         if (reason := _insert_event(session, row, now)) is None:
             inserted += 1

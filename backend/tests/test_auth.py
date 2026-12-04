@@ -11,7 +11,7 @@ from app.auth.dependencies import SESSION_COOKIE
 from app.auth.models import Session as UserSession
 from app.auth.models import User
 from app.auth.oidc import OidcProvider, get_oidc_provider
-from app.auth.service import hash_token
+from app.auth.service import SEED_IDENTITY_PROVIDER, hash_token
 from app.main import app
 from tests.conftest import make_organization, make_user, sign_in
 
@@ -314,6 +314,19 @@ def test_email_owned_by_another_subject_is_rejected(client, db, provider):
     response = _finish(client, provider, _start(client), email="taken@ukma.edu.ua")
 
     _assert_rejected(response, db, before)
+
+
+def test_first_sign_in_takes_over_seed_placeholder(client, db, provider):
+    seeded = make_user(db, email="seeded@ukma.edu.ua")
+    seeded.identity_provider, seeded.provider_subject = SEED_IDENTITY_PROVIDER, "seeded@ukma.edu.ua"
+    db.flush()
+
+    response = _finish(client, provider, _start(client), email="seeded@ukma.edu.ua")
+
+    assert response.status_code == 302 and not response.headers["location"].startswith("/sign-in")
+    db.refresh(seeded)
+    assert seeded.identity_provider == "entra:test-tenant" and seeded.provider_subject != "seeded@ukma.edu.ua"
+    assert len(db.scalars(select(User).where(User.email == "seeded@ukma.edu.ua")).all()) == 1
 
 
 # --- GET /api/auth/me ----------------------------------------------------------

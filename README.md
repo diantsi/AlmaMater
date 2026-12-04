@@ -102,7 +102,7 @@ make seed    # mock organisations, topics, faculties and the team's organiser ac
 ### 4. Open the app
 
 - UI: http://localhost:5173. Sign in with a `@ukma.edu.ua` account. An account listed under `accounts` in [`backend/seed/data.json`](backend/seed/data.json) lands on its organisation dashboard; any other university account is a plain member.
-- Each organiser account has one mock event, inserted only once that account has signed in: sign in, then run `make seed` again.
+- Each organiser account has one mock event; `make seed` pre-registers the accounts, so all events are inserted without signing in first.
 - API docs (Swagger UI): http://localhost:8000/docs.
 
 ### 5. Verify, stop, reset

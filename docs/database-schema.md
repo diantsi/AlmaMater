@@ -1,7 +1,7 @@
 # AlmaMater — MVP Data Model and Persistence Contract
 
 **Practice:** 4.3 — Technical contracts  
-**Status:** MVP contract aligned with the requirements digest (D-01…D-14, A-01…A-18); implemented: migrations `0002`–`0004` create `organizations`, `topics`, `faculties`, `events` (with `created_by_user_id` / `cancelled_by_user_id`), `users`, `sessions`, `event_subscriptions` and `notification_deliveries`; events are created, edited and cancelled through the API; the development seed inserts events only for organisation addresses that have already signed in (each event needs its creator)  
+**Status:** MVP contract aligned with the requirements digest (D-01…D-14, A-01…A-18); implemented: migrations `0002`–`0004` create `organizations`, `topics`, `faculties`, `events` (with `created_by_user_id` / `cancelled_by_user_id`), `users`, `sessions`, `event_subscriptions` and `notification_deliveries`; events are created, edited and cancelled through the API; the development seed pre-registers its listed accounts as users (each event needs its creator) and inserts their events  
 **Date:** 2026-10-28, updated 2026-12-02 (D-11…D-14)  
 **Related:** [`api-contracts.md`](api-contracts.md), [`requirements.md`](requirements.md), [`analysis/requirements-digest.md`](analysis/requirements-digest.md), [`user-stories/`](user-stories/), ADRs in [`../raw_research_output/adr/`](../raw_research_output/adr/)
 
@@ -64,6 +64,7 @@ Notation: **PK** = primary key; **FK** = foreign key; **UQ** = unique; **NN** = 
 - `UNIQUE(identity_provider, provider_subject)`: identity is not derived from the email alone.
 - `email` is accepted only when the provider marks it verified **and** it belongs to the `ukma.edu.ua` domain (D-08). An email string submitted by the client is never proof of identity.
 - No password, provider token or role flag is stored here.
+- Development only: `make seed` pre-registers the seed file's `accounts` with `identity_provider = 'seed'` and `provider_subject` = email; the first sign-in whose verified email matches takes the row over (sets the real provider and subject, keeps `id`). Rows from a real provider are never matched by email.
 
 ### 3.2 `sessions`
 

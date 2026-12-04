@@ -103,9 +103,9 @@ class EventSeed(SeedModel):
 class SeedFile(SeedModel):
     """Seed data; organisations, topics and faculties are upserted by their natural key.
 
-    `accounts` are dev-only organiser toggles (each `is_org` is applied). Events are inserted once per
-    (organization_email, title) and only when that address has an organisation and a signed-in user
-    (created_by_user_id); otherwise they are skipped.
+    `accounts` are dev-only organiser toggles (each `is_org` is applied) and are pre-registered as users.
+    Events are inserted once per (organization_email, title) and only when that address has an organisation
+    and a user (created_by_user_id); otherwise they are skipped.
     """
 
     organizations: list[OrganizationSeed] = []

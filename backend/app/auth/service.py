@@ -18,6 +18,9 @@ MEMBER_LANDING = "/events"
 ORGANISER_LANDING = "/organisation"
 # Bounds the writes caused by sliding the inactivity window on every request
 LAST_SEEN_RESOLUTION = timedelta(minutes=5)
+# Development seeder placeholder (`make seed` pre-registers listed accounts so their events can be inserted);
+# the first real sign-in with that verified email takes the row over (database-schema.md §3.1)
+SEED_IDENTITY_PROVIDER = "seed"
 
 
 class SignInRejected(Exception):
@@ -74,6 +77,9 @@ def upsert_user(db: DbSession, identity: Identity, now: datetime) -> User:
         )
     ).first()
     owner = db.scalars(select(User).where(User.email == identity.email)).first()
+    if user is None and owner is not None and owner.identity_provider == SEED_IDENTITY_PROVIDER:
+        owner.identity_provider, owner.provider_subject = identity.identity_provider, identity.provider_subject
+        user = owner
     if owner is not None and owner is not user:
         # Identity is never derived from the email alone (database-schema.md §3.1)
         raise SignInRejected("AUTHENTICATION_FAILED", "email already belongs to another provider subject")

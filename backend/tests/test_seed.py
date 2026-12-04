@@ -6,6 +6,8 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth.models import User
+from app.auth.service import SEED_IDENTITY_PROVIDER
 from app.dictionaries.models import Faculty, Topic
 from app.events.models import Event
 from app.organisations.models import Organization
@@ -84,10 +86,36 @@ def test_seed_events_once_per_organisation_and_title(db: Session):
     assert skipped == ["skipped event 'Seed event' (seed-org@example.test): already exists"]
 
 
+def test_seed_registers_accounts_so_their_events_insert_without_sign_in(db: Session):
+    # Test-only address; not seed data
+    email = "seed-account@ukma.edu.ua"
+    data = SeedFile.model_validate(
+        _data().model_dump()
+        | {
+            "organizations": [],
+            "accounts": [
+                {"email": email, "is_org": True, "organization_name": "Seed acc org", "organization_slug": "seed-acc-org"}
+            ],
+            "events": [_event(organization_email=email)],
+        }
+    )
+    reports: list[str] = []
+
+    assert seed(db, data, report=reports.append)["events"] == 1
+    user = db.scalars(select(User).where(User.email == email)).one()
+    assert (user.identity_provider, user.provider_subject) == (SEED_IDENTITY_PROVIDER, email)
+    assert db.scalars(select(Event).where(Event.title == "Seed event")).one().created_by_user_id == user.id
+    assert any("registered as a signed-in user" in line for line in reports)
+
+    # Idempotent: an existing user (seeded or really signed in) is reused, never duplicated
+    seed(db, data, report=lambda _: None)
+    assert len(db.scalars(select(User).where(User.email == email)).all()) == 1
+
+
 @pytest.mark.parametrize(
     ("overrides", "with_user", "reason"),
     [
-        ({}, False, "has not signed in yet"),
+        ({}, False, "no user has this email"),
         ({"organization_email": "nobody@example.test"}, True, "no organisation has this registered address"),
         ({"topic_code": "missing"}, True, "unknown topic_code"),
         ({"starts_at": "2020-01-01T10:00:00+02:00"}, True, "startsAt: Start must be in the future."),
